@@ -90,102 +90,57 @@
   <!-- ===== MAIN APP ===== -->
   <main id="app" class="app hidden">
     <div class="screens" id="screens">
-      <!-- TODAY -->
-      <section class="screen" data-screen="0" id="scrToday">
+
+      <!-- 0 · TODAY -->
+      <section class="screen" data-screen="0">
         <header class="top">
-          <div class="greet">
-            <span class="greet-ic" id="greetIcon"></span>
-            <div>
-              <h1 id="greeting">Salom</h1>
-              <p class="sub-line"><b id="clock">--:--</b><span id="todayDate"></span></p>
-            </div>
+          <span class="top-ic" id="greetIcon"></span>
+          <div class="top-text">
+            <p class="eyebrow"><b id="clock">--:--</b> · <span id="todayDate"></span></p>
+            <h1 id="greeting">Salom</h1>
           </div>
           <button class="icon-btn" id="bellBtn" aria-label="Eslatmalar"><span data-icon="bell"></span></button>
         </header>
 
-        <!-- main number: this month's spending -->
-        <div class="hero-card">
-          <p class="hero-k" id="heroMonth">Bu oy sarflandi</p>
-          <h2 class="hero-num"><span id="monthSpent">0</span><small>so'm</small></h2>
+        <div class="hero">
+          <p class="hero-k">Bugun sarflandi</p>
+          <h2 class="hero-num"><span id="spentToday">0</span><small>so'm</small></h2>
           <div class="hero-stats">
-            <div><small>Bugun</small><b id="spentToday">0</b></div>
-            <i></i>
-            <div><small>Vazifalar</small><b id="tasksDone">0/0</b></div>
+            <div><small>Reja</small><b id="plannedToday">0</b></div>
+            <div><small>Vazifalar</small><b id="tasksDone">0 / 0</b></div>
           </div>
         </div>
 
-        <!-- calendar: week strip, expands to a month grid -->
-        <div class="card cal" id="cal">
-          <div class="cal-head">
-            <button class="cal-title" id="calToggle" aria-expanded="false"><b id="calLabel"></b><span class="chev" data-icon="chevDown"></span></button>
-            <div class="cal-nav">
+        <div class="block">
+          <div class="block-head">
+            <button class="cal-title" id="calToggle" aria-expanded="false"><h3 id="calLabel"></h3><span class="chev" data-icon="chevDown"></span></button>
+            <div class="pair">
               <button class="icon-btn xs" id="calPrev" aria-label="Oldingi"><span data-icon="chevLeft"></span></button>
               <button class="icon-btn xs" id="calNext" aria-label="Keyingi"><span data-icon="chevRight"></span></button>
             </div>
           </div>
-          <div class="cal-week-names" id="calNames"></div>
-          <div class="cal-grid" id="calGrid"></div>
-        </div>
-
-        <div class="section-head"><h3 id="dayTitle">Bugungi vazifalar</h3><button class="link" id="addForDay">+ Qo'shish</button></div>
-        <ul class="list" id="todayTasks"></ul>
-      </section>
-
-      <!-- ADD -->
-      <section class="screen" data-screen="1" id="scrAdd">
-        <header class="top"><div><p class="eyebrow">Yangi yozuv</p><h1>Qo'shish</h1></div></header>
-        <div class="segment" id="addSegment" role="tablist">
-          <span class="seg-thumb"></span>
-          <button role="tab" data-kind="task" class="on"><span data-icon="today"></span>Vazifa</button>
-          <button role="tab" data-kind="expense"><span data-icon="wallet"></span>Xarajat</button>
-        </div>
-
-        <form id="addForm" class="card form" novalidate>
-          <label class="field" data-for="task">
-            <span>Nomi</span>
-            <input id="fTitle" type="text" maxlength="60" placeholder="Masalan: Oziq-ovqat xarid qilish" autocomplete="off" />
-            <em class="err"></em>
-          </label>
-
-          <label class="field">
-            <span id="fAmountLabel">Taxminiy narx <i>(ixtiyoriy)</i></span>
-            <div class="money-input"><input id="fAmount" type="text" inputmode="numeric" placeholder="0" autocomplete="off" /><b>so'm</b></div>
-            <em class="err"></em>
-          </label>
-
-          <div class="field">
-            <span>Kategoriya</span>
-            <div class="chips" id="fCats"></div>
+          <div class="card cal" id="cal">
+            <div class="cal-names" id="calNames"></div>
+            <div class="cal-grid" id="calGrid"></div>
           </div>
+        </div>
 
-          <label class="field">
-            <span>Sana</span>
-            <input id="fDate" type="date" />
-            <em class="err"></em>
-          </label>
-
-          <label class="field" data-for="expense">
-            <span>Izoh <i>(ixtiyoriy)</i></span>
-            <input id="fNote" type="text" maxlength="60" placeholder="Masalan: Taksi uyga" autocomplete="off" />
-          </label>
-
-          <label class="switch-row" data-for="task">
-            <span><b>Har kuni takrorlanadi</b><small>Odatlar bo'limida streak bilan ko'rinadi</small></span>
-            <input type="checkbox" id="fRepeat" /><i class="switch"></i>
-          </label>
-
-          <button type="submit" class="btn-primary wide" id="fSubmit">Vazifani saqlash</button>
-        </form>
+        <div class="block">
+          <div class="block-head"><h3 id="dayTitle">Bugungi vazifalar</h3><button class="link" id="addForDay">+ Qo'shish</button></div>
+          <ul class="list" id="todayTasks"></ul>
+        </div>
       </section>
 
-      <!-- EXPENSES -->
-      <section class="screen" data-screen="2" id="scrExpenses">
-        <header class="top"><div><p class="eyebrow">Hisobot</p><h1>Xarajatlar</h1></div></header>
-        <div class="month-switch">
-          <button class="icon-btn sm" id="mPrev" aria-label="Oldingi oy"><span data-icon="chevLeft"></span></button>
-          <b id="mLabel"></b>
-          <button class="icon-btn sm" id="mNext" aria-label="Keyingi oy"><span data-icon="chevRight"></span></button>
-        </div>
+      <!-- 1 · EXPENSES -->
+      <section class="screen" data-screen="1">
+        <header class="top">
+          <span class="top-ic" data-icon="wallet"></span>
+          <div class="top-text"><p class="eyebrow">Xarajatlar</p><h1 class="month-label"></h1></div>
+          <div class="pair">
+            <button class="icon-btn xs" data-month="-1" aria-label="Oldingi oy"><span data-icon="chevLeft"></span></button>
+            <button class="icon-btn xs" data-month="1" aria-label="Keyingi oy"><span data-icon="chevRight"></span></button>
+          </div>
+        </header>
         <div class="card chart-card">
           <div class="donut-wrap">
             <svg viewBox="0 0 120 120" id="donut"></svg>
@@ -196,25 +151,148 @@
         <div id="catGroups"></div>
       </section>
 
-      <!-- HABITS -->
-      <section class="screen" data-screen="3" id="scrHabits">
-        <header class="top"><div><p class="eyebrow">Har kuni</p><h1>Odatlar</h1></div></header>
-        <form class="quick-add card" id="habitQuick" novalidate>
-          <input id="hTitle" type="text" maxlength="40" placeholder="Yangi odat: masalan, 20 daqiqa o'qish" autocomplete="off" />
-          <button class="icon-btn accent" aria-label="Odat qo'shish"><span data-icon="add"></span></button>
+      <!-- 2 · HOME (monthly overview, the centre tab) -->
+      <section class="screen" data-screen="2">
+        <header class="top">
+          <span class="top-ic" data-icon="overview"></span>
+          <div class="top-text"><p class="eyebrow">Oylik ko'rinish</p><h1 class="month-label"></h1></div>
+          <div class="pair">
+            <button class="icon-btn xs" data-month="-1" aria-label="Oldingi oy"><span data-icon="chevLeft"></span></button>
+            <button class="icon-btn xs" data-month="1" aria-label="Keyingi oy"><span data-icon="chevRight"></span></button>
+          </div>
+        </header>
+
+        <div class="hero">
+          <p class="hero-k">Shu oyda sarflandi</p>
+          <h2 class="hero-num"><span id="homeTotal">0</span><small>so'm</small></h2>
+          <div class="hero-stats">
+            <div><small>Kunlik o'rtacha</small><b id="homeAvg">0</b></div>
+            <div><small>O'tgan oyga nisbatan</small><b id="homeTrend">—</b></div>
+          </div>
+        </div>
+
+        <div class="tiles">
+          <div class="tile card"><span class="tile-ic" style="--c:#6d5bff" data-icon="today"></span><small>Vazifalar</small><b id="tTasks">0 / 0</b><div class="meter"><i id="tTasksBar"></i></div></div>
+          <div class="tile card"><span class="tile-ic" style="--c:#ff6b35" data-icon="flame"></span><small>Odatlar bajarildi</small><b id="tHabits">0%</b><div class="meter"><i id="tHabitsBar" style="--c:#ff6b35"></i></div></div>
+          <div class="tile card"><span class="tile-ic" style="--c:#22b07d" data-icon="target"></span><small>Reja bo'yicha</small><b id="tPlan">0</b><em id="tPlanNote"></em></div>
+          <div class="tile card"><span class="tile-ic" style="--c:#3b82f6" data-icon="coin"></span><small>Xarajatlar soni</small><b id="tCount">0</b><em id="tCountNote"></em></div>
+        </div>
+
+        <div class="block">
+          <div class="block-head"><h3>Kunlik xarajat</h3><span class="muted-txt" id="barInfo"></span></div>
+          <div class="card bars-card"><div class="bars" id="dayBars"></div><div class="bars-axis" id="barsAxis"></div></div>
+        </div>
+
+        <div class="block">
+          <div class="block-head"><h3>Kategoriyalar</h3><button class="link" data-goto="1">Batafsil</button></div>
+          <div class="card cat-list" id="homeCats"></div>
+        </div>
+      </section>
+
+      <!-- 3 · HABITS -->
+      <section class="screen" data-screen="3">
+        <header class="top">
+          <span class="top-ic" data-icon="flame"></span>
+          <div class="top-text"><p class="eyebrow">Har kuni</p><h1>Odatlar</h1></div>
+        </header>
+        <div class="hero hero-warm">
+          <p class="hero-k">Bugun bajarildi</p>
+          <h2 class="hero-num"><span id="hDone">0 / 0</span></h2>
+          <div class="hero-stats">
+            <div><small>Eng uzun streak</small><b id="hBest">0 kun</b></div>
+            <div><small>Bu hafta</small><b id="hWeek">0%</b></div>
+          </div>
+        </div>
+        <div class="block">
+          <div class="block-head"><h3>Mening odatlarim</h3></div>
+          <ul class="list" id="habitList"></ul>
+        </div>
+      </section>
+
+      <!-- 4 · ADD -->
+      <section class="screen" data-screen="4">
+        <header class="top">
+          <span class="top-ic" data-icon="add"></span>
+          <div class="top-text"><p class="eyebrow">Yangi yozuv</p><h1>Nima qo'shamiz?</h1></div>
+        </header>
+
+        <div class="block">
+          <div class="block-head"><h3><span class="step">1</span>Turini tanlang</h3></div>
+          <div class="kinds" id="kinds">
+            <button class="kind on" data-kind="task">
+              <span class="kind-ic" data-icon="today"></span>
+              <b>Vazifa</b>
+              <small>Qilinadigan ish. Bajarganingizda qancha sarflaganingizni so'raymiz.</small>
+            </button>
+            <button class="kind" data-kind="expense">
+              <span class="kind-ic" data-icon="wallet"></span>
+              <b>Xarajat</b>
+              <small>Pul allaqachon sarflandi. Hozir yozib qo'yamiz.</small>
+            </button>
+          </div>
+        </div>
+
+        <form id="addForm" class="block" novalidate>
+          <div class="block-head"><h3><span class="step">2</span><span id="stepTwo">Vazifa haqida</span></h3></div>
+          <div class="card form" id="formCard">
+            <label class="field" data-for="task" id="fTitleWrap">
+              <span class="f-label">Nima qilasiz?</span>
+              <input id="fTitle" type="text" maxlength="60" placeholder="Masalan: Oziq-ovqat xarid qilish" autocomplete="off" />
+              <em class="err"></em>
+            </label>
+
+            <div class="field" id="fAmountWrap">
+              <span class="f-label" id="fAmountLabel">Taxminiy narx</span>
+              <div class="money-input"><input id="fAmount" type="text" inputmode="numeric" placeholder="0" autocomplete="off" /><b>so'm</b></div>
+              <div class="quick" id="quickAmounts"></div>
+              <small class="f-help" id="fAmountHelp">Ixtiyoriy. Bajarganingizda aniq summani so'raymiz.</small>
+              <em class="err"></em>
+            </div>
+
+            <div class="field" id="fCatWrap">
+              <span class="f-label" id="fCatLabel">Kategoriya</span>
+              <div class="chips" id="fCats"></div>
+            </div>
+
+            <div class="field" id="fDateWrap">
+              <span class="f-label">Qachon?</span>
+              <div class="quick" id="quickDates">
+                <button type="button" class="q on" data-d="0">Bugun</button>
+                <button type="button" class="q" data-d="1" data-for-kind="task">Ertaga</button>
+                <button type="button" class="q" data-d="-1" data-for-kind="expense">Kecha</button>
+                <label class="q q-date"><span data-icon="calendar"></span><span id="fDateText">Boshqa sana</span><input id="fDate" type="date" /></label>
+              </div>
+              <em class="err"></em>
+            </div>
+
+            <label class="field" data-for="expense" id="fNoteWrap">
+              <span class="f-label">Izoh <i>(ixtiyoriy)</i></span>
+              <input id="fNote" type="text" maxlength="60" placeholder="Masalan: Taksi uyga" autocomplete="off" />
+            </label>
+
+            <label class="switch-row" data-for="task" id="fRepeatWrap">
+              <span><b>Har kuni takrorlash</b><small>Odatlar bo'limiga tushadi va streak hisoblanadi</small></span>
+              <input type="checkbox" id="fRepeat" /><i class="switch"></i>
+            </label>
+          </div>
+
+          <p class="summary" id="fSummary"></p>
+          <button type="submit" class="btn-primary wide" id="fSubmit">Vazifani saqlash</button>
         </form>
-        <p class="err-line" id="hErr"></p>
-        <ul class="list habits" id="habitList"></ul>
       </section>
     </div>
+
+    <!-- floating + for habits (opens a popup) -->
+    <button class="fab" id="habitFab" aria-label="Yangi odat"><span data-icon="add"></span></button>
 
     <!-- floating glass bottom bar: tap OR press-and-drag the bubble -->
     <nav class="glass-nav" id="nav" aria-label="Bo'limlar">
       <span class="bubble" id="bubble"></span>
-      <button class="nav-item on" data-tab="0"><span data-icon="today"></span><small>Bugun</small></button>
-      <button class="nav-item" data-tab="1"><span data-icon="add"></span><small>Qo'shish</small></button>
-      <button class="nav-item" data-tab="2"><span data-icon="wallet"></span><small>Xarajat</small></button>
+      <button class="nav-item" data-tab="0"><span data-icon="today"></span><small>Bugun</small></button>
+      <button class="nav-item" data-tab="1"><span data-icon="wallet"></span><small>Xarajat</small></button>
+      <button class="nav-item nav-home" data-tab="2"><span data-icon="overview"></span><small>Asosiy</small></button>
       <button class="nav-item" data-tab="3"><span data-icon="flame"></span><small>Odatlar</small></button>
+      <button class="nav-item" data-tab="4"><span data-icon="add"></span><small>Qo'shish</small></button>
     </nav>
   </main>
 
@@ -227,10 +305,38 @@
       <p id="sheetTask"></p>
       <div class="money-input big"><input id="sAmount" type="text" inputmode="numeric" placeholder="0" autocomplete="off" /><b>so'm</b></div>
       <em class="err" id="sErr"></em>
-      <div class="chips" id="sCats"></div>
+      <div class="chips center" id="sCats"></div>
       <div class="sheet-actions">
         <button type="button" class="btn-ghost" id="sSkip">Xarajat yo'q</button>
         <button type="submit" class="btn-primary">Saqlash</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===== new habit sheet ===== -->
+  <div class="sheet-backdrop hidden" id="habitSheet">
+    <form class="sheet left" id="habitForm" novalidate>
+      <span class="grabber"></span>
+      <div class="sheet-title">
+        <span class="sheet-icon warm" data-icon="flame"></span>
+        <div><h3>Yangi odat</h3><p>Har kuni bajariladigan ish</p></div>
+      </div>
+      <label class="field">
+        <span class="f-label">Odat nomi</span>
+        <input id="hTitle" type="text" maxlength="40" placeholder="Masalan: 20 daqiqa kitob o'qish" autocomplete="off" />
+        <em class="err" id="hErr"></em>
+      </label>
+      <div class="field">
+        <span class="f-label">Kategoriya</span>
+        <div class="chips" id="hCats"></div>
+      </div>
+      <div class="field">
+        <span class="f-label">Kunlik narx <i>(ixtiyoriy)</i></span>
+        <div class="money-input"><input id="hAmount" type="text" inputmode="numeric" placeholder="0" autocomplete="off" /><b>so'm</b></div>
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="btn-ghost" id="hCancel">Bekor qilish</button>
+        <button type="submit" class="btn-primary">Qo'shish</button>
       </div>
     </form>
   </div>

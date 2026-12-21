@@ -150,33 +150,34 @@
   }
 
   // ================= APP / NAV =================
-  let tab = 0;
-  function openApp() {
-    $('#app').classList.remove('hidden');
-    renderAll();
-    setTab(0, true);
-    placeBubble(0);
-  }
-
+  // tabs: 0 Bugun · 1 Xarajat · 2 Asosiy (centre, default) · 3 Odatlar · 4 Qo'shish
+  const N = 5, HOME = 2;
+  let tab = -1;
   const screens = $$('.screen');
   const navItems = $$('.nav-item');
-  function setTab(i, silent) {
-    if (i === tab && !silent) return;
-    const prev = tab; tab = i;
-    screens.forEach((s, j) => {
-      s.classList.toggle('active', j === i);
-      s.classList.toggle('left', j < i);
-    });
-    navItems.forEach((n, j) => n.classList.toggle('on', j === i));
-    if (!silent && prev !== i) haptic();
-    if (i === 2) renderExpenses();
-    if (i === 3) renderHabits();
-    if (i === 0) renderToday();
+
+  function openApp() {
+    $('#app').classList.remove('hidden');
+    setTab(HOME, true);
+    placeBubble(HOME);
   }
+
+  function setTab(i, silent) {
+    if (i === tab) return;
+    tab = i;
+    screens.forEach((s, j) => s.classList.toggle('active', j === i));
+    navItems.forEach((n, j) => n.classList.toggle('on', j === i));
+    $('#habitFab').classList.toggle('show', i === 3);
+    if (!silent) haptic();
+    renderTab(i);
+  }
+  const go = (i) => { setTab(i); placeBubble(i); };
+  function renderTab(i) { [renderToday, renderExpenses, renderHome, renderHabits, renderAdd][i](); }
+  function renderAll() { if (tab >= 0) renderTab(tab); }
 
   // ----- draggable glass bar -----
   const nav = $('#nav'), bubble = $('#bubble');
-  const geo = () => { const r = nav.getBoundingClientRect(); const inner = r.width - 12; return { left: r.left + 6, w: inner / 4 }; };
+  const geo = () => { const r = nav.getBoundingClientRect(); return { left: r.left + 6, w: (r.width - 12) / N }; };
   const placeBubble = (i) => { bubble.style.transform = `translateX(${i * geo().w}px)`; };
   let drag = null;
   nav.addEventListener('pointerdown', (e) => {
@@ -190,63 +191,70 @@
     const { g } = drag;
     if (!drag.moved) {
       drag.moved = true; nav.classList.add('dragging');
-      // grab the bubble where the finger is: center it under the finger if pressed off-bubble
-      if (drag.offset < 0 || drag.offset > g.w) drag.offset = g.w / 2;
+      if (drag.offset < 0 || drag.offset > g.w) drag.offset = g.w / 2; // grab under the finger
     }
-    const x = Math.max(0, Math.min(g.w * 3, e.clientX - g.left - drag.offset));
+    const x = Math.max(0, Math.min(g.w * (N - 1), e.clientX - g.left - drag.offset));
     bubble.style.transform = `translateX(${x}px)`;
-    const idx = Math.round(x / g.w); // the section under the bubble becomes active live
+    const idx = Math.round(x / g.w); // the section under the bubble opens live
     if (idx !== tab) setTab(idx);
   });
   const endDrag = (e) => {
     if (!drag) return;
     const { g, moved } = drag; drag = null;
     nav.classList.remove('dragging');
-    if (!moved) { // simple tap
-      const idx = Math.max(0, Math.min(3, Math.floor((e.clientX - g.left) / g.w)));
-      setTab(idx);
-    }
+    if (!moved) setTab(Math.max(0, Math.min(N - 1, Math.floor((e.clientX - g.left) / g.w))));
     placeBubble(tab);
   };
   nav.addEventListener('pointerup', endDrag);
   nav.addEventListener('pointercancel', endDrag);
   window.addEventListener('resize', () => placeBubble(tab));
+  $$('[data-goto]').forEach((b) => (b.onclick = () => go(Number(b.dataset.goto))));
 
-  // ================= TODAY =================
-  function taskRow(t, opts = {}) {
+  // ================= shared rows =================
+  function taskRow(t) {
     const c = cat(t.category), late = !t.isDone && t.dueDate < dayKey();
     const spent = db.expenses.filter((e) => e.taskId === t.id).reduce((s, e) => s + e.amount, 0);
-    const amt = t.isDone ? (spent ? `<span class="row-amt">${fmt(spent)}</span>` : '')
-      : t.estimatedCost ? `<span class="row-amt muted">~${fmt(t.estimatedCost)}</span>` : '';
+    const amt = t.isDone ? (spent ? fmt(spent) : '') : t.estimatedCost ? `~${fmt(t.estimatedCost)}` : '';
+    const sub = late ? `Kechikkan · ${niceDate(t.dueDate)}` : t.isDone ? `Bajarildi · ${c.name}` : c.name;
     return `<li class="row ${t.isDone ? 'done' : ''}" data-id="${t.id}">
-      ${opts.noCheck ? '' : `<button class="check ${t.isDone ? 'on' : ''}" data-act="toggle" aria-label="Bajarildi"><span>${icon('check')}</span></button>`}
+      <button class="check ${t.isDone ? 'on' : ''}" data-act="toggle" aria-label="Bajarildi"><span>${icon('check')}</span></button>
       <span class="cat-ic" style="--c:${c.color}">${icon(c.icon)}</span>
-      <div class="row-main"><b>${esc(t.title)}</b><small class="${late ? 'badge-late' : ''}">${late ? 'Kechikkan · ' : ''}${t.isDone ? 'Bajarildi' : niceDate(t.dueDate)} · ${c.name}</small></div>
-      ${amt}
+      <div class="row-main"><b>${esc(t.title)}</b><small class="${late ? 'badge-late' : ''}">${sub}</small></div>
+      <span class="row-amt ${t.isDone ? '' : 'muted'}">${amt}</span>
       <button class="del" data-act="del-task" aria-label="O'chirish">${icon('trash')}</button>
     </li>`;
   }
   function expenseRow(e) {
     const c = cat(e.category), task = e.taskId && db.tasks.find((t) => t.id === e.taskId);
     const label = e.note || (task ? task.title : c.name);
-    return `<li class="row" data-id="${e.id}">
+    return `<li class="row no-check" data-id="${e.id}">
       <span class="cat-ic" style="--c:${c.color}">${icon(c.icon)}</span>
-      <div class="row-main"><b>${esc(label)}</b><small>${niceDate(e.date)}${task ? ' · vazifadan' : ''} · ${c.name}</small></div>
+      <div class="row-main"><b>${esc(label)}</b><small>${niceDate(e.date)}${task ? ' · vazifadan' : ''}</small></div>
       <span class="row-amt">−${fmt(e.amount)}</span>
       <button class="del" data-act="del-exp" aria-label="O'chirish">${icon('trash')}</button>
     </li>`;
   }
   const empty = (ic, text) => `<li class="empty"><span class="e-ic">${icon(ic)}</span>${text}</li>`;
 
-  // ----- greeting + clock, read from the device's own time -----
+  const shown = new WeakMap();
+  function animateNumber(el, to, f = fmt) {
+    const from = shown.get(el) || 0; shown.set(el, to);
+    const t0 = performance.now(), dur = 700;
+    const step = (now) => { const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = f(from + (to - from) * e); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  const later = (fn) => requestAnimationFrame(() => requestAnimationFrame(fn));
+
+  // ================= 0 · TODAY =================
   const DAYPARTS = [
     { from: 5, to: 11, text: 'Xayrli tong', icon: 'sunrise', g: 'linear-gradient(135deg,#ffb86b,#ff7a8a)' },
     { from: 11, to: 17, text: 'Xayrli kun', icon: 'sun', g: 'linear-gradient(135deg,#ffcf5a,#ff9f43)' },
     { from: 17, to: 22, text: 'Xayrli kech', icon: 'sunset', g: 'linear-gradient(135deg,#ff8a65,#8f6bff)' },
     { from: 22, to: 29, text: 'Xayrli tun', icon: 'moon', g: 'linear-gradient(135deg,#4c4bb8,#1e1b4b)' },
   ];
+  let selDay = dayKey(), calOpen = false, calAnchor = dayKey();
   let lastPart = null, lastDay = dayKey();
-  function tickClock() {
+  function tickClock() { // device time, every second
     const now = new Date(), h = now.getHours(), hh = h < 5 ? h + 24 : h;
     $('#clock').textContent = `${pad(h)}:${pad(now.getMinutes())}`;
     $('#todayDate').textContent = `${WEEK[now.getDay()]}, ${now.getDate()}-${MONTHS[now.getMonth()]}`;
@@ -256,31 +264,24 @@
       $('#greeting').textContent = part.text;
       const gi = $('#greetIcon'); gi.innerHTML = icon(part.icon); gi.style.setProperty('--tg', part.g);
     }
-    if (dayKey() !== lastDay) { // midnight passed while the app was open
-      if (selDay === lastDay) selDay = dayKey();
-      lastDay = dayKey(); renderAll();
-    }
+    if (dayKey() !== lastDay) { if (selDay === lastDay) selDay = dayKey(); lastDay = dayKey(); renderAll(); }
   }
   tickClock(); setInterval(tickClock, 1000);
 
-  // ----- calendar -----
   const WEEK_MON = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
-  let selDay = dayKey(), calOpen = false, calAnchor = dayKey(); // anchor = any day inside the shown week / month
   $('#calNames').innerHTML = WEEK_MON.map((d) => `<span>${d}</span>`).join('');
-  const mondayOf = (k) => { const d = fromKey(k), w = (d.getDay() + 6) % 7; return addDays(k, -w); };
+  const mondayOf = (k) => addDays(k, -((fromKey(k).getDay() + 6) % 7));
   function renderCalendar() {
     const a = fromKey(calAnchor);
-    $('#calLabel').textContent = `${MONTHS[a.getMonth()]} ${a.getFullYear()}`;
-    $('#cal').classList.toggle('open', calOpen);
+    const mn = MONTHS[a.getMonth()];
+    $('#calLabel').textContent = `${mn[0].toUpperCase() + mn.slice(1)} ${a.getFullYear()}`;
     $('#calToggle').setAttribute('aria-expanded', calOpen);
-    let start, count;
-    if (calOpen) { start = mondayOf(`${a.getFullYear()}-${pad(a.getMonth() + 1)}-01`); count = 42; }
-    else { start = mondayOf(calAnchor); count = 7; }
+    const start = calOpen ? mondayOf(`${a.getFullYear()}-${pad(a.getMonth() + 1)}-01`) : mondayOf(calAnchor);
     const t = dayKey(), month = a.getMonth();
     let html = '';
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < (calOpen ? 42 : 7); i++) {
       const k = addDays(start, i), d = fromKey(k);
-      if (calOpen && i === 35 && d.getMonth() !== month) break; // 5 rows are enough
+      if (calOpen && i % 7 === 0 && i >= 28 && d.getMonth() !== month) break;
       const tasks = db.tasks.filter((x) => !x.isRepeating && x.dueDate === k);
       const dot = tasks.length ? `<span class="dot ${tasks.every((x) => x.isDone) ? 'all-done' : ''}"></span>` : '';
       const cls = [k === t && 'today', k === selDay && 'sel', calOpen && d.getMonth() !== month && 'muted'].filter(Boolean).join(' ');
@@ -290,14 +291,9 @@
     grid.innerHTML = html;
     const after = grid.scrollHeight;
     if (before && before !== after) { grid.style.height = before + 'px'; requestAnimationFrame(() => (grid.style.height = after + 'px')); }
-    else grid.style.height = '';
   }
   $('#calGrid').addEventListener('transitionend', (e) => { if (e.propertyName === 'height') e.currentTarget.style.height = ''; });
-  $('#calGrid').onclick = (e) => {
-    const b = e.target.closest('.cal-day'); if (!b) return;
-    selDay = b.dataset.day; calAnchor = selDay; haptic();
-    renderToday();
-  };
+  $('#calGrid').onclick = (e) => { const b = e.target.closest('.cal-day'); if (!b) return; selDay = calAnchor = b.dataset.day; haptic(); renderToday(); };
   $('#calToggle').onclick = () => { calOpen = !calOpen; calAnchor = selDay; renderCalendar(); };
   const shiftCal = (dir) => {
     if (calOpen) { const a = fromKey(calAnchor); a.setDate(1); a.setMonth(a.getMonth() + dir); calAnchor = dayKey(a); }
@@ -306,37 +302,164 @@
   };
   $('#calPrev').onclick = () => shiftCal(-1);
   $('#calNext').onclick = () => shiftCal(1);
-  $('#addForDay').onclick = () => { setKind('task'); $('#fDate').value = selDay; setTab(1); placeBubble(1); };
+  $('#addForDay').onclick = () => { setKind('task'); setFormDate(selDay); go(4); };
 
   function renderToday() {
-    const t = dayKey(), now = new Date();
-    const monthPrefix = t.slice(0, 7);
-    const monthSpent = db.expenses.filter((e) => e.date.startsWith(monthPrefix)).reduce((s, e) => s + e.amount, 0);
-    const spentToday = db.expenses.filter((e) => e.date === t).reduce((s, e) => s + e.amount, 0);
-    $('#heroMonth').textContent = `${MONTHS[now.getMonth()][0].toUpperCase() + MONTHS[now.getMonth()].slice(1)} oyida sarflandi`;
-    animateNumber($('#monthSpent'), monthSpent, fmt);
-    $('#spentToday').textContent = som(spentToday);
-
+    const t = dayKey();
     const todays = db.tasks.filter((x) => !x.isRepeating && (x.dueDate === t || (x.dueDate < t && !x.isDone)));
+    animateNumber($('#spentToday'), db.expenses.filter((e) => e.date === t).reduce((s, e) => s + e.amount, 0));
+    $('#plannedToday').textContent = som(todays.filter((x) => !x.isDone).reduce((s, x) => s + (x.estimatedCost || 0), 0));
     $('#tasksDone').textContent = `${todays.filter((x) => x.isDone).length} / ${todays.length}`;
 
-    // tasks of the selected calendar day (today also shows overdue ones)
     const list = db.tasks.filter((x) => !x.isRepeating && (x.dueDate === selDay || (selDay === t && x.dueDate < t && !x.isDone)))
       .sort((a, b) => a.isDone - b.isDone || a.dueDate.localeCompare(b.dueDate));
     $('#dayTitle').textContent = selDay === t ? 'Bugungi vazifalar' : `${niceDate(selDay)} vazifalari`;
-    $('#todayTasks').innerHTML = list.length ? list.map((x) => taskRow(x)).join('') : empty('calendar', "Bu kunga vazifa yo'q");
+    $('#todayTasks').innerHTML = list.length ? list.map(taskRow).join('') : empty('calendar', "Bu kunga vazifa yo'q");
     renderCalendar();
   }
 
-  const shown = new WeakMap();
-  function animateNumber(el, to, f) {
-    const from = shown.get(el) || 0; shown.set(el, to);
-    const t0 = performance.now(), dur = 700;
-    const step = (now) => { const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = f(from + (to - from) * e); if (p < 1) requestAnimationFrame(step); };
-    requestAnimationFrame(step);
+  // ================= month cursor (shared by Asosiy and Xarajat) =================
+  const monthCursor = new Date(); monthCursor.setDate(1);
+  const monthPrefix = (d = monthCursor) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+  $$('[data-month]').forEach((b) => (b.onclick = () => { monthCursor.setMonth(monthCursor.getMonth() + Number(b.dataset.month)); renderTab(tab); }));
+  const setMonthLabels = () => $$('.month-label').forEach((h) => (h.textContent = `${MONTHS[monthCursor.getMonth()]} ${monthCursor.getFullYear()}`));
+  const monthGroups = (list) => {
+    const total = list.reduce((s, e) => s + e.amount, 0);
+    const groups = CATS.map((c) => ({ c, items: list.filter((e) => e.category === c.id).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id) }))
+      .map((g) => ({ ...g, sum: g.items.reduce((s, e) => s + e.amount, 0) })).filter((g) => g.sum > 0).sort((a, b) => b.sum - a.sum);
+    return { total, groups };
+  };
+  const short = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1).replace('.0', '')} mln` : fmt(n));
+
+  // ================= 2 · HOME (monthly overview) =================
+  let selBar = null;
+  function renderHome() {
+    setMonthLabels();
+    const P = monthPrefix(), t = dayKey();
+    const daysInMonth = new Date(monthCursor.getFullYear(), monthCursor.getMonth() + 1, 0).getDate();
+    const isCurrent = P === t.slice(0, 7), isFuture = P > t.slice(0, 7);
+    const elapsed = isCurrent ? new Date().getDate() : isFuture ? 0 : daysInMonth;
+
+    const exps = db.expenses.filter((e) => e.date.startsWith(P));
+    const { total, groups } = monthGroups(exps);
+    animateNumber($('#homeTotal'), total);
+    $('#homeAvg').textContent = som(elapsed ? total / elapsed : 0);
+    const pd = new Date(monthCursor); pd.setMonth(pd.getMonth() - 1);
+    const prev = db.expenses.filter((e) => e.date.startsWith(monthPrefix(pd))).reduce((s, e) => s + e.amount, 0);
+    $('#homeTrend').textContent = prev ? `${total >= prev ? '+' : '−'}${Math.abs(Math.round(((total - prev) / prev) * 100))}%` : "Ma'lumot yo'q";
+
+    // tiles
+    const mt = db.tasks.filter((x) => !x.isRepeating && x.dueDate.startsWith(P)), md = mt.filter((x) => x.isDone).length;
+    $('#tTasks').textContent = `${md} / ${mt.length}`;
+    const habits = db.tasks.filter((x) => x.isRepeating);
+    const logs = db.habitLogs.filter((l) => l.date.startsWith(P) && habits.some((h) => h.id === l.taskId)).length;
+    const hp = habits.length && elapsed ? Math.min(100, Math.round((logs / (habits.length * elapsed)) * 100)) : 0;
+    $('#tHabits').textContent = `${hp}%`;
+    const planned = mt.filter((x) => x.isDone && x.estimatedCost);
+    const est = planned.reduce((s, x) => s + x.estimatedCost, 0);
+    const act = planned.reduce((s, x) => s + db.expenses.filter((e) => e.taskId === x.id).reduce((a, e) => a + e.amount, 0), 0);
+    $('#tPlan').textContent = planned.length ? short(act) : '—';
+    const note = $('#tPlanNote');
+    if (!planned.length) { note.textContent = "Narxli vazifa yo'q"; note.className = ''; }
+    else { const diff = act - est; note.textContent = diff > 0 ? `Rejadan ${short(diff)} ko'p` : diff < 0 ? `${short(-diff)} tejaldi` : 'Rejaga teng'; note.className = diff > 0 ? 'bad' : 'good'; }
+    $('#tCount').textContent = exps.length;
+    $('#tCountNote').textContent = `${exps.filter((e) => e.taskId).length} tasi vazifadan`;
+    later(() => { $('#tTasksBar').style.width = `${mt.length ? (md / mt.length) * 100 : 0}%`; $('#tHabitsBar').style.width = `${hp}%`; });
+
+    // daily bars
+    const sums = [...Array(daysInMonth)].map((_, i) => exps.filter((e) => e.date === `${P}-${pad(i + 1)}`).reduce((s, e) => s + e.amount, 0));
+    const max = Math.max(...sums, 1);
+    $('#dayBars').innerHTML = sums.map((v, i) => `<button class="${`${P}-${pad(i + 1)}` === t ? 'today' : ''} ${selBar === i ? 'sel' : ''}" data-i="${i}" aria-label="${i + 1}-kun"><i style="height:0"></i></button>`).join('');
+    later(() => $$('#dayBars i').forEach((b, i) => (b.style.height = `${Math.max(3, (sums[i] / max) * 100)}%`)));
+    $('#barsAxis').innerHTML = [1, 8, 15, 22, daysInMonth].map((d) => `<span>${d}</span>`).join('');
+    const info = (i) => `${i + 1}-${MONTHS[monthCursor.getMonth()].slice(0, 3)}: ${som(sums[i])}`;
+    const top = sums.indexOf(Math.max(...sums));
+    $('#barInfo').textContent = selBar !== null && selBar < daysInMonth ? info(selBar) : total ? `Eng ko'p: ${info(top)}` : '';
+    $('#dayBars').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const i = Number(b.dataset.i); selBar = selBar === i ? null : i; $$('#dayBars button').forEach((x, j) => x.classList.toggle('sel', j === selBar)); $('#barInfo').textContent = selBar === null ? `Eng ko'p: ${info(top)}` : info(i); };
+
+    // categories
+    $('#homeCats').innerHTML = groups.length ? groups.map((g) => `
+      <div class="cat-line" style="--c:${g.c.color}">
+        <span class="cat-ic" style="--c:${g.c.color}">${icon(g.c.icon)}</span>
+        <b>${g.c.name}<span class="pct">${Math.round((g.sum / total) * 100)}%</span></b>
+        <em>${fmt(g.sum)}</em>
+        <div class="meter"><i data-w="${(g.sum / total) * 100}"></i></div>
+      </div>`).join('') : `<p class="empty" style="margin:10px 0">Bu oyda xarajat yo'q</p>`;
+    later(() => $$('#homeCats .meter i').forEach((b) => (b.style.width = b.dataset.w + '%')));
   }
 
-  // list actions (delegated)
+  // ================= 1 · EXPENSES =================
+  function renderExpenses() {
+    setMonthLabels();
+    const { total, groups } = monthGroups(db.expenses.filter((e) => e.date.startsWith(monthPrefix())));
+    $('#mTotal').textContent = short(total);
+    const C = 2 * Math.PI * 46; let off = 0;
+    let svg = `<circle cx="60" cy="60" r="46" stroke="rgba(20,22,43,.06)"/>`;
+    groups.forEach((g) => {
+      const len = (g.sum / total) * C, gap = groups.length > 1 ? 2 : 0;
+      svg += `<circle cx="60" cy="60" r="46" stroke="${g.c.color}" stroke-dasharray="0 ${C}" stroke-dashoffset="${-off}" data-len="${Math.max(0, len - gap)}"/>`;
+      off += len;
+    });
+    $('#donut').innerHTML = svg;
+    later(() => $$('#donut circle[data-len]').forEach((c) => c.setAttribute('stroke-dasharray', `${c.dataset.len} ${C}`)));
+    $('#legend').innerHTML = groups.length
+      ? groups.slice(0, 5).map((g) => `<li style="--c:${g.c.color}"><i></i><span>${g.c.name}</span>${Math.round((g.sum / total) * 100)}%</li>`).join('')
+      : `<li style="grid-template-columns:1fr"><span>Bu oyda xarajat yo'q</span></li>`;
+    $('#catGroups').innerHTML = groups.map((g) => `
+      <div class="block">
+        <div class="block-head group-head"><h3><span class="cat-ic" style="--c:${g.c.color}">${icon(g.c.icon)}</span>${g.c.name}<small>${g.items.length} ta</small></h3><em>${som(g.sum)}</em></div>
+        <ul class="list">${g.items.map(expenseRow).join('')}</ul>
+      </div>`).join('') || `<ul class="list">${empty('wallet', "Xarajat qo'shish uchun «Qo'shish» bo'limiga o'ting")}</ul>`;
+  }
+
+  // ================= 3 · HABITS =================
+  function renderHabits(bumpId) {
+    const t = dayKey(), habits = db.tasks.filter((x) => x.isRepeating);
+    const doneToday = habits.filter((h) => Habits.doneOn(h.id, t)).length;
+    $('#hDone').textContent = `${doneToday} / ${habits.length}`;
+    $('#hBest').textContent = `${Math.max(0, ...habits.map((h) => Habits.streak(h.id)))} kun`;
+    const week = habits.length ? habits.reduce((s, h) => s + [...Array(7)].filter((_, i) => Habits.doneOn(h.id, addDays(t, -i))).length, 0) / (habits.length * 7) : 0;
+    $('#hWeek').textContent = `${Math.round(week * 100)}%`;
+    $('#habitList').innerHTML = habits.length ? habits.map((h) => {
+      const c = cat(h.category), s = Habits.streak(h.id), on = Habits.doneOn(h.id, t);
+      const days = [...Array(7)].map((_, i) => { const k = addDays(t, i - 6); return `<i class="${Habits.doneOn(h.id, k) ? 'on' : ''} ${k === t ? 'today' : ''}">${WEEK_SHORT[fromKey(k).getDay()]}</i>`; }).join('');
+      return `<li class="row habit" data-id="${h.id}">
+        <button class="check warm ${on ? 'on' : ''}" data-act="habit" aria-label="Bugun bajarildi"><span>${icon('check')}</span></button>
+        <div class="row-main"><b>${esc(h.title)}</b><small>${c.name}${h.estimatedCost ? ` · ~${fmt(h.estimatedCost)} so'm` : ''}</small></div>
+        <span class="streak ${s ? '' : 'zero'} ${bumpId === h.id ? 'bump' : ''}"><span>${icon('flame')}</span>${s} kun</span>
+        <button class="del" data-act="del-task" aria-label="O'chirish">${icon('trash')}</button>
+        <div class="days">${days}</div>
+      </li>`;
+    }).join('') : empty('flame', "Hali odat yo'q. Pastdagi + tugmasini bosing");
+  }
+
+  // new habit popup
+  let habitCat = 'health';
+  const openHabitSheet = () => {
+    $('#habitForm').reset(); $('#hErr').textContent = ''; $('#hTitle').closest('.field').classList.remove('invalid');
+    habitCat = 'health'; $('#hCats').innerHTML = chipsHTML(habitCat);
+    $('#habitSheet').classList.remove('hidden');
+    setTimeout(() => $('#hTitle').focus(), 350);
+  };
+  const closeHabitSheet = () => {
+    const s = $('#habitForm'); s.classList.add('closing');
+    setTimeout(() => { s.classList.remove('closing'); $('#habitSheet').classList.add('hidden'); }, 280);
+  };
+  $('#habitFab').onclick = openHabitSheet;
+  $('#hCancel').onclick = closeHabitSheet;
+  $('#habitSheet').addEventListener('click', (e) => { if (e.target.id === 'habitSheet') closeHabitSheet(); });
+  $('#hAmount').addEventListener('input', moneyMask);
+  $('#hTitle').addEventListener('input', () => { $('#hErr').textContent = ''; $('#hTitle').closest('.field').classList.remove('invalid'); });
+  $('#habitForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = $('#hTitle').value.trim();
+    if (v.length < 2) { $('#hErr').textContent = 'Odat nomini yozing (kamida 2 ta harf)'; const f = $('#hTitle').closest('.field'); f.classList.remove('invalid'); void f.offsetWidth; f.classList.add('invalid'); haptic(30); return; }
+    const amount = parseAmount($('#hAmount').value);
+    Tasks.add({ title: v, dueDate: dayKey(), category: habitCat, isRepeating: true, estimatedCost: amount || null });
+    toast("Odat qo'shildi"); closeHabitSheet(); renderHabits();
+  });
+
+  // ================= list actions (delegated) =================
   document.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-act]'); if (!btn) return;
     const row = btn.closest('[data-id]'), id = Number(row.dataset.id), act = btn.dataset.act;
@@ -349,16 +472,13 @@
         setTimeout(() => askSpent(t, t.dueDate < dayKey() ? dayKey() : t.dueDate), 260);
       } else {
         Tasks.update(id, { isDone: false });
-        Expenses.removeForTask(id); // un-checking removes the logged expense
-        toast('Vazifa qaytarildi, bog\'liq xarajat o\'chirildi');
+        Expenses.removeForTask(id);
+        toast("Vazifa qaytarildi, bog'liq xarajat o'chirildi");
         renderAll();
       }
     } else if (act === 'del-task' || act === 'del-exp') {
       row.classList.add('removing');
-      setTimeout(() => {
-        act === 'del-task' ? Tasks.remove(id) : Expenses.remove(id);
-        toast("O'chirildi"); renderAll();
-      }, 250);
+      setTimeout(() => { act === 'del-task' ? Tasks.remove(id) : Expenses.remove(id); toast("O'chirildi"); renderAll(); }, 250);
     } else if (act === 'habit') {
       const t = db.tasks.find((x) => x.id === id);
       const on = Habits.toggle(id, dayKey());
@@ -376,28 +496,29 @@
     return CATS.map((c) => `<button type="button" class="chip ${c.id === selected ? 'on' : ''}" data-cat="${c.id}" style="--c:${c.color}"><span>${icon(c.icon)}</span>${c.name}</button>`).join('');
   }
   function bindChips(box, onPick) {
-    box.onclick = (e) => { const b = e.target.closest('.chip'); if (!b) return; $$('.chip', box).forEach((c) => c.classList.toggle('on', c === b)); onPick(b.dataset.cat); };
+    box.addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; $$('.chip', box).forEach((c) => c.classList.toggle('on', c === b)); onPick(b.dataset.cat); });
   }
+  const setSheetIcon = (id) => { const c = cat(id); $('#sheetIcon').style.setProperty('--c', c.color); $('#sheetIcon').innerHTML = icon(c.icon); };
+  bindChips($('#sCats'), (id) => { pending.category = id; setSheetIcon(id); });
+  bindChips($('#hCats'), (id) => (habitCat = id));
   function askSpent(task, date) {
     pending = { task, date, category: task.category || 'other' };
-    const c = cat(pending.category);
-    $('#sheetIcon').style.setProperty('--c', c.color); $('#sheetIcon').innerHTML = icon(c.icon);
+    setSheetIcon(pending.category);
     $('#sheetTask').textContent = `"${task.title}" bajarildi`;
     $('#sAmount').value = task.estimatedCost ? fmt(task.estimatedCost) : '';
     $('#sErr').textContent = '';
     $('#sCats').innerHTML = chipsHTML(pending.category);
-    bindChips($('#sCats'), (id) => { pending.category = id; const cc = cat(id); $('#sheetIcon').style.setProperty('--c', cc.color); $('#sheetIcon').innerHTML = icon(cc.icon); });
     $('#sheet').classList.remove('hidden');
     setTimeout(() => $('#sAmount').focus(), 350);
   }
   function closeSheet() {
-    const s = $('.sheet'); s.classList.add('closing');
+    const s = $('#spendForm'); s.classList.add('closing');
     setTimeout(() => { s.classList.remove('closing'); $('#sheet').classList.add('hidden'); pending = null; renderAll(); }, 280);
   }
   $('#spendForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const amount = parseAmount($('#sAmount').value);
-    if (!amount || amount <= 0) { $('#sErr').textContent = "Summani kiriting (0 dan katta bo'lsin) yoki \"Xarajat yo'q\" ni bosing"; $('#sAmount').animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 300); return; }
+    if (!amount || amount <= 0) { $('#sErr').textContent = "Summani kiriting yoki \"Xarajat yo'q\" ni bosing"; $('#sAmount').animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 300); return; }
     Expenses.add({ amount, category: pending.category, date: pending.date, note: pending.task.title, taskId: pending.task.id });
     toast(`${som(amount)} "${cat(pending.category).name}" ga yozildi`);
     closeSheet();
@@ -405,122 +526,93 @@
   $('#sSkip').onclick = closeSheet;
   $('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); });
   $('#sAmount').addEventListener('input', moneyMask);
-
-  // ================= ADD (task / expense) =================
-  let kind = 'task', formCat = 'food';
   function moneyMask(e) { const v = parseAmount(e.target.value); e.target.value = isNaN(v) ? '' : fmt(v); }
+
+  // ================= 4 · ADD (task / expense) =================
+  let kind = 'task', formCat = 'food', formDate = dayKey();
+  // field order differs per kind, so the form reads like a question list
+  const ORDER = {
+    task: ['fTitleWrap', 'fDateWrap', 'fCatWrap', 'fAmountWrap', 'fRepeatWrap'],
+    expense: ['fAmountWrap', 'fCatWrap', 'fDateWrap', 'fNoteWrap'],
+  };
+  $('#quickAmounts').innerHTML = [10000, 25000, 50000, 100000].map((v) => `<button type="button" class="q" data-amt="${v}">${fmt(v)}</button>`).join('');
+  $('#fCats').innerHTML = chipsHTML(formCat);
+  bindChips($('#fCats'), (id) => { formCat = id; updateSummary(); });
+
   function setKind(k) {
     kind = k;
-    $('#addSegment').classList.toggle('expense', k === 'expense');
-    $$('#addSegment button').forEach((b) => b.classList.toggle('on', b.dataset.kind === k));
-    $$('[data-for]', $('#addForm')).forEach((el) => el.classList.toggle('hide-kind', el.dataset.for !== k));
-    $('#fAmountLabel').innerHTML = k === 'task' ? 'Taxminiy narx <i>(ixtiyoriy)</i>' : 'Summa';
+    $$('#kinds .kind').forEach((b) => b.classList.toggle('on', b.dataset.kind === k));
+    $$('#formCard > *').forEach((el) => {
+      const i = ORDER[k].indexOf(el.id);
+      el.classList.toggle('hide-kind', i < 0); el.style.order = i;
+    });
+    $$('#quickDates [data-for-kind]').forEach((b) => b.classList.toggle('hide-kind', b.dataset.forKind !== k));
+    $('#stepTwo').textContent = k === 'task' ? 'Vazifa haqida' : 'Xarajat haqida';
+    $('#fAmountLabel').innerHTML = k === 'task' ? 'Taxminiy narx <i>(ixtiyoriy)</i>' : 'Qancha sarfladingiz?';
+    $('#fAmountHelp').textContent = k === 'task' ? 'Bajarganingizda aniq summani so\'raymiz.' : 'Majburiy maydon.';
+    $('#fCatLabel').textContent = k === 'task' ? 'Kategoriya' : 'Nimaga sarfladingiz?';
     $('#fSubmit').textContent = k === 'task' ? 'Vazifani saqlash' : 'Xarajatni saqlash';
-    clearErrors();
+    if (k === 'expense' && formDate > dayKey()) setFormDate(dayKey());
+    clearErrors(); updateSummary();
+  }
+  function setFormDate(k) {
+    formDate = k; $('#fDate').value = k;
+    const diff = Math.round((fromKey(k) - fromKey(dayKey())) / 864e5);
+    let matched = false;
+    $$('#quickDates .q').forEach((b) => {
+      const on = b.dataset.d !== undefined && Number(b.dataset.d) === diff && !b.classList.contains('hide-kind');
+      if (on) matched = true; b.classList.toggle('on', on);
+    });
+    $('.q-date').classList.toggle('on', !matched);
+    $('#fDateText').textContent = matched ? 'Boshqa sana' : niceDate(k);
+    updateSummary();
+  }
+  function updateSummary() {
+    const amount = parseAmount($('#fAmount').value);
+    const parts = [kind === 'task' ? 'Vazifa' : 'Xarajat', niceDate(formDate), cat(formCat).name];
+    if (amount) parts.push(kind === 'task' ? `~${som(amount)}` : som(amount));
+    if (kind === 'task' && $('#fRepeat').checked) parts.push('har kuni');
+    $('#fSummary').innerHTML = parts.map((p, i) => (i === 0 ? `<b>${p}</b>` : esc(p))).join(' · ');
   }
   function clearErrors() { $$('.field', $('#addForm')).forEach((f) => { f.classList.remove('invalid'); const er = $('.err', f); if (er) er.textContent = ''; }); }
   function fieldError(input, msg) { const f = input.closest('.field'); f.classList.remove('invalid'); void f.offsetWidth; f.classList.add('invalid'); $('.err', f).textContent = msg; }
-  function resetForm() { $('#addForm').reset(); $('#fDate').value = dayKey(); formCat = 'food'; $('#fCats').innerHTML = chipsHTML(formCat); clearErrors(); }
+  function resetForm() { $('#addForm').reset(); formCat = 'food'; $('#fCats').innerHTML = chipsHTML(formCat); setFormDate(dayKey()); clearErrors(); }
+  function renderAdd() { updateSummary(); }
 
-  $('#addSegment').onclick = (e) => { const b = e.target.closest('button'); if (b) setKind(b.dataset.kind); };
-  $('#fAmount').addEventListener('input', moneyMask);
-  $$('#addForm input').forEach((i) => i.addEventListener('input', () => { const f = i.closest('.field'); if (f) { f.classList.remove('invalid'); const er = $('.err', f); if (er) er.textContent = ''; } }));
-  $('#fCats').innerHTML = chipsHTML(formCat);
-  bindChips($('#fCats'), (id) => (formCat = id));
-  $('#fDate').value = dayKey();
-  $$('[data-goto-add]').forEach((b) => (b.onclick = () => { setKind(b.dataset.gotoAdd); setTab(1); placeBubble(1); }));
+  $('#kinds').onclick = (e) => { const b = e.target.closest('.kind'); if (b) setKind(b.dataset.kind); };
+  $('#quickDates').onclick = (e) => { const b = e.target.closest('.q[data-d]'); if (b) setFormDate(addDays(dayKey(), Number(b.dataset.d))); };
+  $('#fDate').addEventListener('change', (e) => { if (e.target.value) setFormDate(e.target.value); });
+  $('#quickAmounts').onclick = (e) => { const b = e.target.closest('[data-amt]'); if (!b) return; $('#fAmount').value = fmt(Number(b.dataset.amt)); $('#fAmount').dispatchEvent(new Event('input')); };
+  $('#fAmount').addEventListener('input', (e) => { moneyMask(e); const v = parseAmount(e.target.value); $$('#quickAmounts .q').forEach((b) => b.classList.toggle('on', Number(b.dataset.amt) === v)); });
+  $$('#addForm input').forEach((i) => i.addEventListener('input', () => { const f = i.closest('.field'); if (f) { f.classList.remove('invalid'); const er = $('.err', f); if (er) er.textContent = ''; } updateSummary(); }));
+  $('#fRepeat').addEventListener('change', updateSummary);
+  setKind('task'); setFormDate(dayKey());
 
   $('#addForm').addEventListener('submit', (e) => {
     e.preventDefault(); clearErrors();
-    const title = $('#fTitle').value.trim(), raw = $('#fAmount').value.trim(), amount = parseAmount(raw), date = $('#fDate').value;
+    const title = $('#fTitle').value.trim(), raw = $('#fAmount').value.trim(), amount = parseAmount(raw);
     let ok = true;
-    if (kind === 'task' && title.length < 2) { fieldError($('#fTitle'), "Nomini yozing (kamida 2 ta harf)"); ok = false; }
+    if (kind === 'task' && title.length < 2) { fieldError($('#fTitle'), 'Nima qilishingizni yozing (kamida 2 ta harf)'); ok = false; }
     if (kind === 'expense' && (!raw || !amount)) { fieldError($('#fAmount'), "Summa bo'sh bo'lishi mumkin emas"); ok = false; }
     if (raw && amount > 1e10) { fieldError($('#fAmount'), 'Summa juda katta'); ok = false; }
-    if (!date) { fieldError($('#fDate'), 'Sanani tanlang'); ok = false; }
+    if (kind === 'expense' && formDate > dayKey()) { fieldError($('#fDate'), "Kelajakdagi sanaga xarajat yozib bo'lmaydi"); ok = false; }
     if (!ok) { haptic(30); return; }
 
     if (kind === 'task') {
       const rep = $('#fRepeat').checked;
-      Tasks.add({ title, dueDate: date, estimatedCost: amount || null, category: formCat, isRepeating: rep });
-      toast(rep ? 'Odat qo\'shildi' : 'Vazifa qo\'shildi');
+      Tasks.add({ title, dueDate: formDate, estimatedCost: amount || null, category: formCat, isRepeating: rep });
+      toast(rep ? "Odat qo'shildi" : "Vazifa qo'shildi");
+      if (!rep) selDay = calAnchor = formDate;
       resetForm(); setKind('task');
-      const to = rep ? 3 : 0; setTab(to); placeBubble(to);
+      go(rep ? 3 : 0);
     } else {
-      Expenses.add({ amount, category: formCat, date, note: $('#fNote').value.trim() });
+      Expenses.add({ amount, category: formCat, date: formDate, note: $('#fNote').value.trim() });
       toast(`${som(amount)} xarajat yozildi`);
+      const d = fromKey(formDate); monthCursor.setFullYear(d.getFullYear(), d.getMonth(), 1);
       resetForm(); setKind('expense');
-      setTab(2); placeBubble(2);
+      go(1);
     }
-    renderAll();
   });
-
-  // ================= EXPENSES =================
-  let monthCursor = new Date(); monthCursor.setDate(1);
-  $('#mPrev').onclick = () => { monthCursor.setMonth(monthCursor.getMonth() - 1); renderExpenses(); };
-  $('#mNext').onclick = () => { monthCursor.setMonth(monthCursor.getMonth() + 1); renderExpenses(); };
-
-  function renderExpenses() {
-    const prefix = `${monthCursor.getFullYear()}-${pad(monthCursor.getMonth() + 1)}`;
-    $('#mLabel').textContent = `${MONTHS[monthCursor.getMonth()]} ${monthCursor.getFullYear()}`;
-    const list = db.expenses.filter((e) => e.date.startsWith(prefix));
-    const total = list.reduce((s, e) => s + e.amount, 0);
-    const groups = CATS.map((c) => ({ c, items: list.filter((e) => e.category === c.id).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id) }))
-      .map((g) => ({ ...g, sum: g.items.reduce((s, e) => s + e.amount, 0) }))
-      .filter((g) => g.sum > 0).sort((a, b) => b.sum - a.sum);
-
-    $('#mTotal').textContent = total >= 1e6 ? `${(total / 1e6).toFixed(1).replace('.0', '')} mln` : fmt(total);
-
-    // donut (pie bonus)
-    const C = 2 * Math.PI * 46; let off = 0;
-    let svg = `<circle cx="60" cy="60" r="46" stroke="rgba(20,22,43,.06)"/>`;
-    groups.forEach((g) => {
-      const len = (g.sum / total) * C, gap = groups.length > 1 ? 2 : 0;
-      svg += `<circle cx="60" cy="60" r="46" stroke="${g.c.color}" stroke-dasharray="0 ${C}" stroke-dashoffset="${-off}" data-len="${Math.max(0, len - gap)}" stroke-linecap="butt"/>`;
-      off += len;
-    });
-    $('#donut').innerHTML = svg;
-    requestAnimationFrame(() => requestAnimationFrame(() => $$('#donut circle[data-len]').forEach((c) => c.setAttribute('stroke-dasharray', `${c.dataset.len} ${C}`))));
-
-    $('#legend').innerHTML = groups.length
-      ? groups.slice(0, 5).map((g) => `<li style="--c:${g.c.color}"><i></i><span>${g.c.name}</span>${Math.round((g.sum / total) * 100)}%</li>`).join('')
-      : `<li><span>Bu oyda xarajat yo'q</span></li>`;
-
-    $('#catGroups').innerHTML = groups.map((g) => `
-      <div class="group">
-        <div class="group-head"><span class="cat-ic" style="--c:${g.c.color}">${icon(g.c.icon)}</span><b>${g.c.name}<small>${g.items.length} ta</small></b><em>${som(g.sum)}</em></div>
-        <div class="bar" style="--c:${g.c.color}"><i data-w="${(g.sum / total) * 100}"></i></div>
-        <ul class="list">${g.items.map(expenseRow).join('')}</ul>
-      </div>`).join('') || `<ul class="list" style="margin-top:18px">${empty('wallet', "Xarajat qo'shish uchun pastdagi «Qo'shish» bo'limiga o'ting")}</ul>`;
-    requestAnimationFrame(() => requestAnimationFrame(() => $$('.bar i').forEach((b) => (b.style.width = b.dataset.w + '%'))));
-  }
-
-  // ================= HABITS =================
-  function renderHabits(bumpId) {
-    const t = dayKey(), habits = db.tasks.filter((x) => x.isRepeating);
-    $('#habitList').innerHTML = habits.length ? habits.map((h) => {
-      const c = cat(h.category), s = Habits.streak(h.id), doneToday = Habits.doneOn(h.id, t);
-      const days = [...Array(7)].map((_, i) => { const k = addDays(t, i - 6); return `<i class="${Habits.doneOn(h.id, k) ? 'on' : ''} ${k === t ? 'today' : ''}">${WEEK_SHORT[fromKey(k).getDay()]}</i>`; }).join('');
-      return `<li class="row habit" data-id="${h.id}">
-        <button class="check ${doneToday ? 'on' : ''}" data-act="habit" aria-label="Bugun bajarildi"><span>${icon('check')}</span></button>
-        <div class="row-main"><b>${esc(h.title)}</b><small>${c.name}${h.estimatedCost ? ' · ~' + fmt(h.estimatedCost) + " so'm" : ''}</small></div>
-        <span class="streak ${s ? '' : 'zero'} ${bumpId === h.id ? 'bump' : ''}"><span>${icon('flame')}</span>${s}</span>
-        <button class="del" data-act="del-task" aria-label="O'chirish">${icon('trash')}</button>
-        <div class="days">${days}</div>
-      </li>`;
-    }).join('') : empty('flame', "Hali odat yo'q. Yuqoridan qo'shing!");
-  }
-  $('#habitQuick').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const v = $('#hTitle').value.trim();
-    if (v.length < 2) { $('#hErr').textContent = 'Odat nomini yozing (kamida 2 ta harf)'; haptic(30); return; }
-    $('#hErr').textContent = '';
-    Tasks.add({ title: v, dueDate: dayKey(), category: 'other', isRepeating: true });
-    $('#hTitle').value = ''; toast("Odat qo'shildi"); renderHabits();
-  });
-  $('#hTitle').addEventListener('input', () => ($('#hErr').textContent = ''));
-
-  function renderAll() { renderToday(); renderExpenses(); renderHabits(); }
 
   // ================= REMINDERS (bonus) =================
   const bell = $('#bellBtn');
@@ -533,11 +625,11 @@
     if (p !== 'granted') return toast('Ruxsat berilmadi');
     db.reminders = true; save(); syncBell();
     toast('Har kuni 20:00 da eslatiladi');
-    notify('DayWise', 'Eslatmalar yoqildi! Bajarilmagan vazifalarni kechqurun eslataman.');
+    notify('DayWise', 'Eslatmalar yoqildi. Bajarilmagan vazifalarni kechqurun eslataman.');
   };
   function notify(title, body) { try { new Notification(title, { body, icon: 'logo.svg' }); } catch (_) { /* some mobile browsers need a service worker */ } }
   setInterval(() => {
-    if (!db.reminders || Notification.permission !== 'granted') return;
+    if (!db.reminders || !('Notification' in window) || Notification.permission !== 'granted') return;
     const now = new Date(), k = dayKey();
     if (now.getHours() >= 20 && db.lastReminder !== k) {
       const left = db.tasks.filter((t) => !t.isRepeating && !t.isDone && t.dueDate <= k).length;
