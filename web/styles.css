@@ -434,3 +434,94 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .sheet .field input:focus { border-color: var(--accent); background: #fff; }
 .sheet.left .chips { justify-content: flex-start; margin: 0; }
 .nav-home span { width: 26px; height: 26px; }
+
+/* ---------- setup (name, goal, budget) ---------- */
+.setup { display: flex; flex-direction: column; animation: fade 0.5s both; }
+.setup-top { display: flex; align-items: center; justify-content: space-between; padding: calc(22px + env(safe-area-inset-top, 0px)) 24px 0; min-height: 60px; }
+.setup-steps { display: flex; gap: 7px; }
+.setup-steps i { width: 8px; height: 8px; border-radius: 99px; background: rgba(20,22,43,0.15); transition: 0.4s var(--ease); }
+.setup-steps i.on { width: 26px; background: var(--accent); }
+.ob-skip.static { position: static; }
+.setup-viewport { flex: 1; overflow: hidden; }
+.setup-track { display: flex; height: 100%; transition: transform 0.55s var(--ease); }
+.setup-step { flex: 0 0 100%; overflow-y: auto; padding: 18px 20px calc(28px + var(--safe-b)); display: flex; flex-direction: column; gap: 16px; }
+.setup-step h2 { margin: 0; font-size: 28px; letter-spacing: -0.8px; line-height: 1.15; }
+.setup-step > p { margin: -6px 0 4px; color: var(--ink-2); line-height: 1.5; }
+.setup-ic { width: 58px; height: 58px; padding: 14px; border-radius: 20px; color: #fff; background: var(--grad); box-shadow: 0 14px 28px -12px rgba(109,91,255,0.8); animation: pop 0.6s var(--spring) both; }
+.setup-step .btn-primary { margin-top: auto; }
+.goal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.goal { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 12px; border-radius: 16px; background: rgba(20,22,43,0.045); border: 1.5px solid transparent; text-align: left; font-weight: 700; font-size: 13.5px; color: var(--ink-2); transition: 0.25s var(--ease); }
+.goal span { flex: none; width: 30px; height: 30px; padding: 6px; border-radius: 10px; color: var(--c); background: color-mix(in srgb, var(--c) 14%, white); }
+.goal.on { border-color: var(--accent); background: #fff; color: var(--ink); box-shadow: 0 8px 18px -10px rgba(109,91,255,0.6); }
+.field.invalid .goal-grid { animation: shake 0.35s; }
+
+/* avatar */
+.avatar { width: 46px; height: 46px; border-radius: 16px; background: var(--grad); color: #fff; font-weight: 800; font-size: 15px; letter-spacing: 0.5px; box-shadow: 0 10px 20px -10px rgba(109,91,255,0.7); }
+.avatar.big { flex: none; width: 58px; height: 58px; border-radius: 20px; font-size: 19px; display: grid; place-items: center; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* limit meter inside the hero */
+.hero-meter { position: relative; height: 6px; margin: -6px 18px 14px; border-radius: 99px; background: rgba(255,255,255,0.22); overflow: hidden; }
+.hero-meter i { display: block; height: 100%; width: 0; border-radius: inherit; background: #fff; transition: width 0.9s var(--ease), background 0.3s; }
+.hero-meter i.over { background: #ffd1d8; }
+.hero-stats.three { grid-template-columns: repeat(3, 1fr); }
+.hero-stats.three b { font-size: 13.5px; }
+.hero-stats.three small { font-size: 11px; }
+.hero-stats b.over { color: #ffe1e6; }
+
+/* =================== DESKTOP (wide screens) ===================
+   Phones keep the floating bottom bar. From 900px the bar becomes an
+   icon-only sidebar on the left and each section uses two columns. */
+@media (min-width: 900px) {
+  .app { max-width: none; }
+  .screens { margin-left: 120px; }
+  .screen {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; align-items: start;
+    column-gap: 28px; row-gap: var(--gap);
+    padding: 36px max(40px, calc((100% - 1120px) / 2)) 48px;
+    scrollbar-width: thin;
+  }
+  .screen::-webkit-scrollbar { display: block; width: 8px; }
+  .screen::-webkit-scrollbar-thumb { background: rgba(20,22,43,0.12); border-radius: 8px; }
+  .screen > .top { grid-column: 1 / -1; }
+  .top h1 { font-size: 30px; }
+
+  /* Bugun: hero + calendar on the left, the day's tasks on the right */
+  .screen[data-screen="0"] > .block:last-child { grid-column: 2; grid-row: 2 / span 2; }
+  /* Xarajatlar: chart stays in view on the left, the list scrolls on the right */
+  .screen[data-screen="1"] > .chart-card { position: sticky; top: 0; }
+  /* Qo'shish: one calm centred column */
+  .screen[data-screen="4"] { grid-template-columns: minmax(0, 720px); justify-content: center; }
+
+  /* icon-only glass sidebar */
+  .glass-nav {
+    left: 24px; top: 50%; bottom: auto; transform: translateY(-50%);
+    width: 76px; height: auto; padding: 6px; border-radius: 28px;
+    grid-template-columns: 1fr; grid-template-rows: repeat(5, 64px);
+    animation-name: navInSide;
+  }
+  @keyframes navInSide { from { transform: translate(-140px, -50%); } }
+  .nav-item small { display: none; }
+  .nav-item span { width: 26px; height: 26px; }
+  .nav-item:hover { color: var(--ink); }
+  .nav-item.on:hover { color: var(--accent); }
+  .bubble { top: 6px; left: 6px; right: 6px; bottom: auto; width: auto; height: calc((100% - 12px) / 5); border-radius: 22px; }
+  .glass-nav.dragging .bubble { scale: 1.12 1.16; }
+
+  /* tooltip with the section name */
+  .nav-item::after {
+    content: attr(aria-label); position: absolute; left: calc(100% + 16px); top: 50%; transform: translate(-6px, -50%);
+    padding: 7px 12px; border-radius: 11px; background: rgba(20,22,43,0.9); color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s var(--ease);
+  }
+  .nav-item:hover::after { opacity: 1; transform: translate(0, -50%); }
+  .glass-nav.dragging .nav-item::after { opacity: 0; }
+
+  .fab { right: 40px; bottom: 40px; }
+
+  /* popups become centred dialogs */
+  .sheet-backdrop { align-items: center; }
+  .sheet { border-radius: 30px; max-height: calc(100vh - 48px); overflow-y: auto; padding-bottom: 26px; animation-name: dialogIn; }
+  .sheet .grabber { display: none; }
+  @keyframes dialogIn { from { opacity: 0; transform: translateY(24px) scale(0.96); } }
+}

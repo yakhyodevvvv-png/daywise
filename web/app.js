@@ -38,8 +38,8 @@
   const cat = (id) => CATS.find((c) => c.id === id) || CATS[CATS.length - 1];
 
   // ---------- storage (tables: tasks, expenses, habitLogs) ----------
-  const KEY = 'daywise-v1';
-  const db = Object.assign({ tasks: [], expenses: [], habitLogs: [], seq: 1, onboarded: false, reminders: false }, JSON.parse(localStorage.getItem(KEY) || '{}'));
+  const KEY = 'daywise-v2'; // v2: no demo data, starts empty
+  const db = Object.assign({ tasks: [], expenses: [], habitLogs: [], seq: 1, onboarded: false, reminders: false, profile: null }, JSON.parse(localStorage.getItem(KEY) || '{}'));
   const save = () => localStorage.setItem(KEY, JSON.stringify(db));
   const nextId = () => db.seq++;
 
@@ -73,18 +73,6 @@
     },
   };
 
-  // first launch: a little demo data so the screens aren't empty
-  if (!db.tasks.length && !db.expenses.length && !localStorage.getItem(KEY)) {
-    const t = dayKey();
-    Tasks.add({ title: 'Oziq-ovqat xarid qilish', dueDate: t, estimatedCost: 80000, category: 'food' });
-    Tasks.add({ title: 'Sport zalga borish', dueDate: t, category: 'health' });
-    Tasks.add({ title: "Kurs to'lovi", dueDate: addDays(t, 2), estimatedCost: 300000, category: 'study' });
-    Expenses.add({ amount: 25000, category: 'transport', date: t, note: 'Taksi' });
-    Expenses.add({ amount: 45000, category: 'fun', date: addDays(t, -3), note: 'Kino' });
-    const h = Tasks.add({ title: "20 daqiqa kitob o'qish", dueDate: t, category: 'study', isRepeating: true });
-    [-1, -2, -3].forEach((n) => Habits.toggle(h.id, addDays(t, n)));
-  }
-
   // ---------- toast & confetti ----------
   let toastTimer;
   const toast = (msg) => {
@@ -108,7 +96,7 @@
   fillIcons();
   setTimeout(() => {
     $('#splash').classList.add('out');
-    setTimeout(() => { $('#splash').remove(); db.onboarded ? openApp() : openOnboarding(); }, 450);
+    setTimeout(() => { $('#splash').remove(); !db.onboarded ? openOnboarding() : !db.profile ? openSetup() : openApp(); }, 450);
   }, 1900);
 
   // ================= ONBOARDING =================
@@ -135,7 +123,7 @@
       clearInterval(streakTimer);
       db.onboarded = true; save();
       ob.style.transition = 'opacity .4s, transform .4s'; ob.style.opacity = 0; ob.style.transform = 'scale(.96)';
-      setTimeout(() => { ob.remove(); openApp(); }, 380);
+      setTimeout(() => { ob.remove(); db.profile ? openApp() : openSetup(); }, 380);
     };
     next.onclick = () => (idx === slides.length - 1 ? finish() : go(idx + 1));
     $('#obSkip').onclick = finish;
@@ -149,6 +137,116 @@
     requestAnimationFrame(() => go(0));
   }
 
+  // ================= SETUP: name, goal, average spending =================
+  const GOALS = [
+    { id: 'save', name: 'Pul tejash', icon: 'coin', color: '#22b07d' },
+    { id: 'control', name: 'Xarajatni nazorat qilish', icon: 'wallet', color: '#3b82f6' },
+    { id: 'plan', name: 'Kunni rejalash', icon: 'calendar', color: '#6d5bff' },
+    { id: 'habit', name: 'Odat shakllantirish', icon: 'flame', color: '#ff6b35' },
+  ];
+  const goalName = (id) => (GOALS.find((g) => g.id === id) || {}).name || '';
+  const NAME_RE = /^[\p{L}'ʻʼ‘’ -]{2,30}$/u;
+  const goalsHTML = (sel) => GOALS.map((g) => `<button type="button" class="goal ${g.id === sel ? 'on' : ''}" data-goal="${g.id}" style="--c:${g.color}"><span>${icon(g.icon)}</span>${g.name}</button>`).join('');
+  const markErr = (input, msg) => { const f = input.closest('.field'); f.classList.remove('invalid'); void f.offsetWidth; f.classList.add('invalid'); $('.err', f).textContent = msg; };
+  const unErr = (root) => $$('.field', root).forEach((f) => { f.classList.remove('invalid'); const e = $('.err', f); if (e) e.textContent = ''; });
+  const cap = (v) => v.trim().replace(/\s+/g, ' ').replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+
+  /** Wires a daily + monthly pair: typing one fills the other (x30) until the user edits it by hand. */
+  function linkAmounts(daily, monthly) {
+    let dTouched = false, mTouched = false;
+    daily.oninput = (e) => {
+      moneyMask(e); dTouched = true; unErr(daily.closest('form'));
+      const v = parseAmount(daily.value);
+      if (!mTouched) monthly.value = v ? fmt(v * 30) : '';
+    };
+    monthly.oninput = (e) => {
+      moneyMask(e); mTouched = true; unErr(monthly.closest('form'));
+      const v = parseAmount(monthly.value);
+      if (!dTouched) daily.value = v ? fmt(Math.round(v / 30)) : '';
+    };
+    return () => { dTouched = !!daily.value; mTouched = !!monthly.value; };
+  }
+  function checkProfile(f, l, goal, goalBox, d, m) {
+    let ok = true;
+    if (!NAME_RE.test(f.value.trim())) { markErr(f, 'Ismingizni yozing (faqat harflar, kamida 2 ta)'); ok = false; }
+    if (!NAME_RE.test(l.value.trim())) { markErr(l, 'Familiyangizni yozing (faqat harflar, kamida 2 ta)'); ok = false; }
+    if (goalBox && !goal) { const fld = goalBox.closest('.field'); fld.classList.remove('invalid'); void fld.offsetWidth; fld.classList.add('invalid'); const e = $('.err', fld); if (e) e.textContent = 'Maqsadni tanlang'; ok = false; }
+    const dv = parseAmount(d.value), mv = parseAmount(m.value);
+    if (!dv) { markErr(d, 'Kunlik summani yozing'); ok = false; }
+    if (!mv) { markErr(m, 'Oylik summani yozing'); ok = false; }
+    if (dv && mv && mv < dv) { markErr(m, "Oylik summa kunlikdan kam bo'lmasin"); ok = false; }
+    if (!ok) haptic(30);
+    return ok;
+  }
+
+  function openSetup() {
+    const el = $('#setup'); el.classList.remove('hidden'); fillIcons(el);
+    const track = $('#setupTrack'), dots = $$('.setup-steps i', el), back = $('#setupBack');
+    let goal = null;
+    const step = (i) => {
+      track.style.transform = `translateX(${-i * 100}%)`;
+      dots.forEach((d, j) => d.classList.toggle('on', j === i));
+      back.classList.toggle('hidden', i === 0);
+    };
+    $('#pGoals').innerHTML = goalsHTML(null);
+    $('#pGoals').onclick = (e) => {
+      const b = e.target.closest('.goal'); if (!b) return;
+      goal = b.dataset.goal; $$('.goal', $('#pGoals')).forEach((g) => g.classList.toggle('on', g === b));
+      const f = $('#pGoals').closest('.field'); f.classList.remove('invalid'); $('.err', f).textContent = '';
+    };
+    linkAmounts($('#pDaily'), $('#pMonthly'));
+    $$('#stepName input').forEach((i) => (i.oninput = () => unErr($('#stepName'))));
+    back.onclick = () => step(0);
+    $('#stepName').onsubmit = (e) => {
+      e.preventDefault(); unErr($('#stepName'));
+      let ok = true;
+      if (!NAME_RE.test($('#pFirst').value.trim())) { markErr($('#pFirst'), 'Ismingizni yozing (faqat harflar, kamida 2 ta)'); ok = false; }
+      if (!NAME_RE.test($('#pLast').value.trim())) { markErr($('#pLast'), 'Familiyangizni yozing (faqat harflar, kamida 2 ta)'); ok = false; }
+      if (!ok) return haptic(30);
+      $('#stepGoal h2').innerHTML = `${esc(cap($('#pFirst').value))}, maqsadingiz <span class="grad">nima?</span>`;
+      step(1);
+    };
+    $('#stepGoal').onsubmit = (e) => {
+      e.preventDefault(); unErr($('#stepGoal'));
+      if (!checkProfile($('#pFirst'), $('#pLast'), goal, $('#pGoals'), $('#pDaily'), $('#pMonthly'))) return;
+      db.profile = { first: cap($('#pFirst').value), last: cap($('#pLast').value), goal, daily: parseAmount($('#pDaily').value), monthly: parseAmount($('#pMonthly').value) };
+      save();
+      el.style.transition = 'opacity .4s, transform .4s'; el.style.opacity = 0; el.style.transform = 'scale(.96)';
+      setTimeout(() => { el.classList.add('hidden'); openApp(); toast(`Xush kelibsiz, ${db.profile.first}!`); }, 380);
+    };
+  }
+
+  // ----- profile (tap the avatar on Bugun) -----
+  const initials = () => (db.profile ? (db.profile.first[0] + db.profile.last[0]).toUpperCase() : '');
+  const syncAvatar = () => { $('#avatarBtn').textContent = initials(); };
+  let editGoal = null;
+  const resetEditLinks = linkAmounts($('#eDaily'), $('#eMonthly'));
+  function openProfile() {
+    const p = db.profile; editGoal = p.goal;
+    $('#profileAvatar').textContent = initials();
+    $('#profileName').textContent = `${p.first} ${p.last}`;
+    $('#profileGoalText').textContent = goalName(p.goal);
+    $('#eFirst').value = p.first; $('#eLast').value = p.last;
+    $('#eDaily').value = fmt(p.daily); $('#eMonthly').value = fmt(p.monthly);
+    resetEditLinks();
+    $('#eGoals').innerHTML = goalsHTML(p.goal);
+    unErr($('#profileForm'));
+    $('#profileSheet').classList.remove('hidden');
+  }
+  const closeProfile = () => { const s = $('#profileForm'); s.classList.add('closing'); setTimeout(() => { s.classList.remove('closing'); $('#profileSheet').classList.add('hidden'); }, 280); };
+  $('#avatarBtn').onclick = openProfile;
+  $('#eCancel').onclick = closeProfile;
+  $('#profileSheet').addEventListener('click', (e) => { if (e.target.id === 'profileSheet') closeProfile(); });
+  $('#eGoals').onclick = (e) => { const b = e.target.closest('.goal'); if (!b) return; editGoal = b.dataset.goal; $$('.goal', $('#eGoals')).forEach((g) => g.classList.toggle('on', g === b)); };
+  $$('#eFirst, #eLast').forEach((i) => (i.oninput = () => unErr($('#profileForm'))));
+  $('#profileForm').addEventListener('submit', (e) => {
+    e.preventDefault(); unErr($('#profileForm'));
+    if (!checkProfile($('#eFirst'), $('#eLast'), editGoal, null, $('#eDaily'), $('#eMonthly'))) return;
+    db.profile = { first: cap($('#eFirst').value), last: cap($('#eLast').value), goal: editGoal, daily: parseAmount($('#eDaily').value), monthly: parseAmount($('#eMonthly').value) };
+    save(); lastPart = null; tickClock(); syncAvatar(); renderAll();
+    toast('Profil saqlandi'); closeProfile();
+  });
+
   // ================= APP / NAV =================
   // tabs: 0 Bugun · 1 Xarajat · 2 Asosiy (centre, default) · 3 Odatlar · 4 Qo'shish
   const N = 5, HOME = 2;
@@ -158,6 +256,7 @@
 
   function openApp() {
     $('#app').classList.remove('hidden');
+    syncAvatar(); lastPart = null; tickClock();
     setTab(HOME, true);
     placeBubble(HOME);
   }
@@ -177,24 +276,28 @@
 
   // ----- draggable glass bar -----
   const nav = $('#nav'), bubble = $('#bubble');
-  const geo = () => { const r = nav.getBoundingClientRect(); return { left: r.left + 6, w: (r.width - 12) / N }; };
-  const placeBubble = (i) => { bubble.style.transform = `translateX(${i * geo().w}px)`; };
+  // phones: horizontal bottom bar · desktop (>= 900px): vertical sidebar. Same drag logic on one axis.
+  const wide = matchMedia('(min-width: 900px)');
+  const pos = (e) => (wide.matches ? e.clientY : e.clientX);
+  const geo = () => { const r = nav.getBoundingClientRect(); return wide.matches ? { start: r.top + 6, w: (r.height - 12) / N } : { start: r.left + 6, w: (r.width - 12) / N }; };
+  const move = (v) => (wide.matches ? `translateY(${v}px)` : `translateX(${v}px)`);
+  const placeBubble = (i) => { bubble.style.transform = move(i * geo().w); };
   let drag = null;
   nav.addEventListener('pointerdown', (e) => {
     const g = geo();
-    drag = { startX: e.clientX, moved: false, g, offset: e.clientX - (g.left + tab * g.w) };
+    drag = { start: pos(e), moved: false, g, offset: pos(e) - (g.start + tab * g.w) };
     nav.setPointerCapture(e.pointerId);
   });
   nav.addEventListener('pointermove', (e) => {
     if (!drag) return;
-    if (!drag.moved && Math.abs(e.clientX - drag.startX) < 6) return;
+    if (!drag.moved && Math.abs(pos(e) - drag.start) < 6) return;
     const { g } = drag;
     if (!drag.moved) {
       drag.moved = true; nav.classList.add('dragging');
-      if (drag.offset < 0 || drag.offset > g.w) drag.offset = g.w / 2; // grab under the finger
+      if (drag.offset < 0 || drag.offset > g.w) drag.offset = g.w / 2; // grab under the pointer
     }
-    const x = Math.max(0, Math.min(g.w * (N - 1), e.clientX - g.left - drag.offset));
-    bubble.style.transform = `translateX(${x}px)`;
+    const x = Math.max(0, Math.min(g.w * (N - 1), pos(e) - g.start - drag.offset));
+    bubble.style.transform = move(x);
     const idx = Math.round(x / g.w); // the section under the bubble opens live
     if (idx !== tab) setTab(idx);
   });
@@ -202,9 +305,10 @@
     if (!drag) return;
     const { g, moved } = drag; drag = null;
     nav.classList.remove('dragging');
-    if (!moved) setTab(Math.max(0, Math.min(N - 1, Math.floor((e.clientX - g.left) / g.w))));
+    if (!moved) setTab(Math.max(0, Math.min(N - 1, Math.floor((pos(e) - g.start) / g.w))));
     placeBubble(tab);
   };
+  wide.addEventListener('change', () => { bubble.style.transition = 'none'; placeBubble(tab); requestAnimationFrame(() => (bubble.style.transition = '')); });
   nav.addEventListener('pointerup', endDrag);
   nav.addEventListener('pointercancel', endDrag);
   window.addEventListener('resize', () => placeBubble(tab));
@@ -261,7 +365,7 @@
     const part = DAYPARTS.find((p) => hh >= p.from && hh < p.to);
     if (part !== lastPart) {
       lastPart = part;
-      $('#greeting').textContent = part.text;
+      $('#greeting').textContent = db.profile ? `${part.text}, ${db.profile.first}` : part.text;
       const gi = $('#greetIcon'); gi.innerHTML = icon(part.icon); gi.style.setProperty('--tg', part.g);
     }
     if (dayKey() !== lastDay) { if (selDay === lastDay) selDay = dayKey(); lastDay = dayKey(); renderAll(); }
@@ -308,7 +412,12 @@
     const t = dayKey();
     const todays = db.tasks.filter((x) => !x.isRepeating && (x.dueDate === t || (x.dueDate < t && !x.isDone)));
     animateNumber($('#spentToday'), db.expenses.filter((e) => e.date === t).reduce((s, e) => s + e.amount, 0));
-    $('#plannedToday').textContent = som(todays.filter((x) => !x.isDone).reduce((s, x) => s + (x.estimatedCost || 0), 0));
+    const spentT = db.expenses.filter((e) => e.date === t).reduce((s, e) => s + e.amount, 0);
+    const daily = db.profile ? db.profile.daily : 0, leftT = daily - spentT;
+    $('#dayLeft').textContent = !daily ? '—' : som(Math.abs(leftT));
+    $('#dayLeft').classList.toggle('over', leftT < 0);
+    $('#dayLeft').previousElementSibling.textContent = leftT < 0 ? 'Kunlik limitdan oshdi' : 'Kunlik limitdan qoldi';
+    const dm = $('#dayMeter'); dm.classList.toggle('over', leftT < 0); later(() => (dm.style.width = `${daily ? Math.min(100, (spentT / daily) * 100) : 0}%`));
     $('#tasksDone').textContent = `${todays.filter((x) => x.isDone).length} / ${todays.length}`;
 
     const list = db.tasks.filter((x) => !x.isRepeating && (x.dueDate === selDay || (selDay === t && x.dueDate < t && !x.isDone)))
@@ -344,9 +453,14 @@
     const { total, groups } = monthGroups(exps);
     animateNumber($('#homeTotal'), total);
     $('#homeAvg').textContent = som(elapsed ? total / elapsed : 0);
+    const monthly = db.profile ? db.profile.monthly : 0, leftM = monthly - total;
+    $('#homeLeft').textContent = !monthly ? '—' : short(Math.abs(leftM));
+    $('#homeLeft').classList.toggle('over', leftM < 0);
+    $('#homeLeft').previousElementSibling.textContent = leftM < 0 ? 'Limitdan oshdi' : 'Limitdan qoldi';
+    const mm = $('#monthMeter'); mm.classList.toggle('over', leftM < 0); later(() => (mm.style.width = `${monthly ? Math.min(100, (total / monthly) * 100) : 0}%`));
     const pd = new Date(monthCursor); pd.setMonth(pd.getMonth() - 1);
     const prev = db.expenses.filter((e) => e.date.startsWith(monthPrefix(pd))).reduce((s, e) => s + e.amount, 0);
-    $('#homeTrend').textContent = prev ? `${total >= prev ? '+' : '−'}${Math.abs(Math.round(((total - prev) / prev) * 100))}%` : "Ma'lumot yo'q";
+    $('#homeTrend').textContent = prev ? `${total >= prev ? '+' : '−'}${Math.abs(Math.round(((total - prev) / prev) * 100))}%` : '—';
 
     // tiles
     const mt = db.tasks.filter((x) => !x.isRepeating && x.dueDate.startsWith(P)), md = mt.filter((x) => x.isDone).length;

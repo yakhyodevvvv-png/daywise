@@ -87,6 +87,39 @@
     </div>
   </section>
 
+  <!-- ===== SETUP: name + goal + average spending ===== -->
+  <section id="setup" class="setup hidden" aria-label="Sozlash">
+    <div class="setup-top">
+      <div class="setup-steps"><i class="on"></i><i></i></div>
+      <button class="ob-skip static hidden" id="setupBack">Orqaga</button>
+    </div>
+    <div class="setup-viewport">
+      <div class="setup-track" id="setupTrack">
+        <form class="setup-step" id="stepName" novalidate>
+          <span class="setup-ic" data-icon="sparkle"></span>
+          <h2>Keling, <span class="grad">tanishaylik</span></h2>
+          <p>Ilova sizga ismingiz bilan murojaat qiladi.</p>
+          <div class="card form">
+            <label class="field"><span class="f-label">Ismingiz</span><input id="pFirst" type="text" maxlength="30" placeholder="Masalan: Aziz" autocomplete="given-name" /><em class="err"></em></label>
+            <label class="field"><span class="f-label">Familiyangiz</span><input id="pLast" type="text" maxlength="30" placeholder="Masalan: Karimov" autocomplete="family-name" /><em class="err"></em></label>
+          </div>
+          <button type="submit" class="btn-primary wide"><span>Davom etish</span><span class="ic" data-icon="arrowRight"></span></button>
+        </form>
+        <form class="setup-step" id="stepGoal" novalidate>
+          <span class="setup-ic" data-icon="target"></span>
+          <h2>Maqsadingiz va <span class="grad">byudjet</span></h2>
+          <p>O'rtacha qancha sarflashni xohlaysiz? Keyin ham o'zgartirsa bo'ladi.</p>
+          <div class="card form">
+            <div class="field"><span class="f-label">Asosiy maqsadingiz</span><div class="goal-grid" id="pGoals"></div><em class="err"></em></div>
+            <div class="field"><span class="f-label">Kuniga o'rtacha</span><div class="money-input"><input id="pDaily" type="text" inputmode="numeric" placeholder="Masalan: 50 000" autocomplete="off" /><b>so'm</b></div><em class="err"></em></div>
+            <div class="field"><span class="f-label">Oyiga o'rtacha</span><div class="money-input"><input id="pMonthly" type="text" inputmode="numeric" placeholder="Masalan: 1 500 000" autocomplete="off" /><b>so'm</b></div><small class="f-help" id="pHelp">Kunlik summani yozsangiz, oylik o'zi hisoblanadi.</small><em class="err"></em></div>
+          </div>
+          <button type="submit" class="btn-primary wide"><span>Boshlash</span><span class="ic" data-icon="arrowRight"></span></button>
+        </form>
+      </div>
+    </div>
+  </section>
+
   <!-- ===== MAIN APP ===== -->
   <main id="app" class="app hidden">
     <div class="screens" id="screens">
@@ -99,14 +132,18 @@
             <p class="eyebrow"><b id="clock">--:--</b> · <span id="todayDate"></span></p>
             <h1 id="greeting">Salom</h1>
           </div>
-          <button class="icon-btn" id="bellBtn" aria-label="Eslatmalar"><span data-icon="bell"></span></button>
+          <div class="pair">
+            <button class="avatar" id="avatarBtn" aria-label="Profil"></button>
+            <button class="icon-btn" id="bellBtn" aria-label="Eslatmalar"><span data-icon="bell"></span></button>
+          </div>
         </header>
 
         <div class="hero">
           <p class="hero-k">Bugun sarflandi</p>
           <h2 class="hero-num"><span id="spentToday">0</span><small>so'm</small></h2>
+          <div class="hero-meter"><i id="dayMeter"></i></div>
           <div class="hero-stats">
-            <div><small>Reja</small><b id="plannedToday">0</b></div>
+            <div><small>Kunlik limitdan qoldi</small><b id="dayLeft">0</b></div>
             <div><small>Vazifalar</small><b id="tasksDone">0 / 0</b></div>
           </div>
         </div>
@@ -165,9 +202,11 @@
         <div class="hero">
           <p class="hero-k">Shu oyda sarflandi</p>
           <h2 class="hero-num"><span id="homeTotal">0</span><small>so'm</small></h2>
-          <div class="hero-stats">
+          <div class="hero-meter"><i id="monthMeter"></i></div>
+          <div class="hero-stats three">
+            <div><small>Limitdan qoldi</small><b id="homeLeft">0</b></div>
             <div><small>Kunlik o'rtacha</small><b id="homeAvg">0</b></div>
-            <div><small>O'tgan oyga nisbatan</small><b id="homeTrend">—</b></div>
+            <div><small>O'tgan oyga</small><b id="homeTrend">—</b></div>
           </div>
         </div>
 
@@ -222,12 +261,12 @@
             <button class="kind on" data-kind="task">
               <span class="kind-ic" data-icon="today"></span>
               <b>Vazifa</b>
-              <small>Qilinadigan ish. Bajarganingizda qancha sarflaganingizni so'raymiz.</small>
+              <small>Qilinadigan ish. Bajarilgach xarajat so'raladi.</small>
             </button>
             <button class="kind" data-kind="expense">
               <span class="kind-ic" data-icon="wallet"></span>
               <b>Xarajat</b>
-              <small>Pul allaqachon sarflandi. Hozir yozib qo'yamiz.</small>
+              <small>Pul sarflandi. Hozir yozib qo'yamiz.</small>
             </button>
           </div>
         </div>
@@ -288,11 +327,11 @@
     <!-- floating glass bottom bar: tap OR press-and-drag the bubble -->
     <nav class="glass-nav" id="nav" aria-label="Bo'limlar">
       <span class="bubble" id="bubble"></span>
-      <button class="nav-item" data-tab="0"><span data-icon="today"></span><small>Bugun</small></button>
-      <button class="nav-item" data-tab="1"><span data-icon="wallet"></span><small>Xarajat</small></button>
-      <button class="nav-item nav-home" data-tab="2"><span data-icon="overview"></span><small>Asosiy</small></button>
-      <button class="nav-item" data-tab="3"><span data-icon="flame"></span><small>Odatlar</small></button>
-      <button class="nav-item" data-tab="4"><span data-icon="add"></span><small>Qo'shish</small></button>
+      <button class="nav-item" data-tab="0" aria-label="Bugun"><span data-icon="today"></span><small>Bugun</small></button>
+      <button class="nav-item" data-tab="1" aria-label="Xarajatlar"><span data-icon="wallet"></span><small>Xarajat</small></button>
+      <button class="nav-item nav-home" data-tab="2" aria-label="Asosiy"><span data-icon="overview"></span><small>Asosiy</small></button>
+      <button class="nav-item" data-tab="3" aria-label="Odatlar"><span data-icon="flame"></span><small>Odatlar</small></button>
+      <button class="nav-item" data-tab="4" aria-label="Qo'shish"><span data-icon="add"></span><small>Qo'shish</small></button>
     </nav>
   </main>
 
@@ -337,6 +376,30 @@
       <div class="sheet-actions">
         <button type="button" class="btn-ghost" id="hCancel">Bekor qilish</button>
         <button type="submit" class="btn-primary">Qo'shish</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===== profile sheet ===== -->
+  <div class="sheet-backdrop hidden" id="profileSheet">
+    <form class="sheet left" id="profileForm" novalidate>
+      <span class="grabber"></span>
+      <div class="sheet-title">
+        <span class="avatar big" id="profileAvatar"></span>
+        <div><h3 id="profileName">Profil</h3><p id="profileGoalText">Maqsad va byudjet</p></div>
+      </div>
+      <div class="two">
+        <label class="field"><span class="f-label">Ism</span><input id="eFirst" type="text" maxlength="30" autocomplete="given-name" /><em class="err"></em></label>
+        <label class="field"><span class="f-label">Familiya</span><input id="eLast" type="text" maxlength="30" autocomplete="family-name" /><em class="err"></em></label>
+      </div>
+      <div class="field"><span class="f-label">Maqsad</span><div class="goal-grid" id="eGoals"></div></div>
+      <div class="two">
+        <div class="field"><span class="f-label">Kuniga</span><div class="money-input"><input id="eDaily" type="text" inputmode="numeric" autocomplete="off" /><b>so'm</b></div><em class="err"></em></div>
+        <div class="field"><span class="f-label">Oyiga</span><div class="money-input"><input id="eMonthly" type="text" inputmode="numeric" autocomplete="off" /><b>so'm</b></div><em class="err"></em></div>
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="btn-ghost" id="eCancel">Bekor qilish</button>
+        <button type="submit" class="btn-primary">Saqlash</button>
       </div>
     </form>
   </div>
