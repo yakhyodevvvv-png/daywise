@@ -107,16 +107,16 @@ fun DayWiseApp(vm: AppViewModel) {
 
 @Composable
 fun LogoMark(size: androidx.compose.ui.unit.Dp, progress: Float, coin: Float) {
-    Canvas(Modifier.size(size).shadow(24.dp, RoundedCornerShape(size * 0.28f), spotColor = Accent)) {
+    Canvas(Modifier.size(size).shadow(24.dp, RoundedCornerShape(size * 0.28f), spotColor = Color.Black)) {
         val s = this.size.width
-        drawRoundRect(Brush.linearGradient(listOf(Color(0xFF6D5BFF), Color(0xFF22C3A6)), Offset.Zero, Offset(s, s)), cornerRadius = CornerRadius(s * 0.28f))
+        drawRoundRect(Brush.linearGradient(listOf(Color(0xFFD4FA4F), Color(0xFFA6E022)), Offset.Zero, Offset(s, s)), cornerRadius = CornerRadius(s * 0.28f))
         val path = Path().apply { moveTo(s * 0.28f, s * 0.52f); lineTo(s * 0.42f, s * 0.66f); lineTo(s * 0.72f, s * 0.34f) }
         val pm = PathMeasure().apply { setPath(path, false) }
         val part = Path(); pm.getSegment(0f, pm.length * progress, part, true)
-        drawPath(part, Color.White, style = Stroke(s * 0.086f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(part, OnAccent, style = Stroke(s * 0.086f, cap = StrokeCap.Round, join = StrokeJoin.Round))
         if (coin > 0f) {
-            drawCircle(Color.White, s * 0.13f * coin, Offset(s * 0.73f, s * 0.70f))
-            drawCircle(Color(0xFFFFD166), s * 0.095f * coin, Offset(s * 0.73f, s * 0.70f))
+            drawCircle(Color(0xFFD4FA4F), s * 0.13f * coin, Offset(s * 0.73f, s * 0.70f))
+            drawCircle(OnAccent, s * 0.095f * coin, Offset(s * 0.73f, s * 0.70f))
         }
     }
 }
@@ -161,7 +161,7 @@ private fun Onboarding(onFinish: () -> Unit) {
             val active = pager.currentPage == page
             Column(Modifier.fillMaxSize().padding(horizontal = 30.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Box(Modifier.size(280.dp), contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(244.dp).clip(CircleShape).background(Brush.radialGradient(listOf(Color.White, Color.White.copy(alpha = 0.3f)))))
+                    Box(Modifier.size(244.dp).clip(CircleShape).background(Brush.radialGradient(listOf(Accent.copy(alpha = 0.1f), Color.Transparent))))
                     when (page) {
                         0 -> ArtTasks(active)
                         1 -> ArtMoney(active)
@@ -223,7 +223,7 @@ private fun ArtTasks(active: Boolean) {
 
 @Composable
 private fun ArtMoney(active: Boolean) {
-    val segs = listOf(0.43f to Accent, 0.26f to Accent2, 0.16f to Color(0xFFFF8A65))
+    val segs = listOf(0.43f to Color(0xFFA78BFA), 0.26f to Accent, 0.16f to Color(0xFF60A5FA))
     val progress = remember { Animatable(0f) }
     LaunchedEffect(active) { if (active) progress.animateTo(1f, tween(1200, easing = FastOutSlowInEasing)) else progress.snapTo(0f) }
     Box(contentAlignment = Alignment.Center) {
@@ -251,10 +251,10 @@ private fun ArtHabit(active: Boolean) {
     LaunchedEffect(active) { count = 0; if (active) repeat(7) { delay(220); count++ } }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            Modifier.size(104.dp).scale(pulse).shadow(20.dp, RoundedCornerShape(34.dp), spotColor = Color(0xFFFF5F6D)).clip(RoundedCornerShape(34.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFFFFB347), Color(0xFFFF5F6D)))),
+            Modifier.size(104.dp).scale(pulse).shadow(20.dp, RoundedCornerShape(34.dp), spotColor = Color.Black).clip(RoundedCornerShape(34.dp))
+                .background(Grad),
             contentAlignment = Alignment.Center,
-        ) { Ic(R.drawable.ic_flame, Color.White, 64.dp) }
+        ) { Ic(R.drawable.ic_flame, OnAccent, 64.dp) }
         Spacer(Modifier.height(16.dp))
         T("$count", 40.sp, FontWeight.ExtraBold)
         T("kunlik streak", 13.sp, FontWeight.SemiBold, Ink2)
@@ -263,7 +263,7 @@ private fun ArtHabit(active: Boolean) {
             repeat(7) { i ->
                 val on = i < count
                 val sc by animateFloatAsState(if (on) 1.1f else 1f, spring(Spring.DampingRatioMediumBouncy), label = "d")
-                Box(Modifier.size(22.dp).scale(sc).clip(RoundedCornerShape(8.dp)).background(if (on) Brush.linearGradient(listOf(Color(0xFFFFB347), Color(0xFFFF5F6D))) else Brush.linearGradient(listOf(Ink.copy(alpha = 0.08f), Ink.copy(alpha = 0.08f)))))
+                Box(Modifier.size(22.dp).scale(sc).clip(RoundedCornerShape(8.dp)).background(if (on) Grad else Brush.linearGradient(listOf(Ink.copy(alpha = 0.08f), Ink.copy(alpha = 0.08f)))))
             }
         }
     }
@@ -321,10 +321,10 @@ private fun MainShell(vm: AppViewModel) {
         if (fab > 0.01f) {
             Box(
                 Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 24.dp, bottom = 106.dp).scale(fab)
-                    .size(58.dp).shadow(18.dp, RoundedCornerShape(20.dp), spotColor = Color(0xFFFF5F6D)).clip(RoundedCornerShape(20.dp))
-                    .background(Brush.linearGradient(listOf(Color(0xFFFFB347), Color(0xFFFF5F6D)))).clickable { habitSheet = true },
+                    .size(58.dp).shadow(18.dp, RoundedCornerShape(20.dp), spotColor = Color.Black).clip(RoundedCornerShape(20.dp))
+                    .background(Grad).clickable { habitSheet = true },
                 contentAlignment = Alignment.Center,
-            ) { Ic(R.drawable.ic_add, Color.White, 26.dp) }
+            ) { Ic(R.drawable.ic_add, OnAccent, 26.dp) }
         }
 
         GlassNav(tab, { tab = it }, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 18.dp))
@@ -354,10 +354,10 @@ private fun GlassNav(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier)
     val shape = RoundedCornerShape(30.dp)
     BoxWithConstraints(
         modifier.widthIn(max = 440.dp).fillMaxWidth().height(72.dp)
-            .shadow(28.dp, shape, ambientColor = Color(0x591E185A), spotColor = Color(0x591E185A))
+            .shadow(24.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.78f), Color.White.copy(alpha = 0.6f))))
-            .border(1.dp, Brush.verticalGradient(listOf(Color.White, Color.White.copy(alpha = 0.4f))), shape)
+            .background(Card)
+            .border(1.dp, Ink.copy(alpha = 0.08f), shape)
             .padding(6.dp),
     ) {
         val n = NAV.size
@@ -372,10 +372,9 @@ private fun GlassNav(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier)
         Box(
             Modifier.offset { IntOffset(x.value.roundToInt(), 0) }.width(maxWidth / n).fillMaxHeight()
                 .graphicsLayer { scaleX = 1f + 0.18f * lens; scaleY = 1f + 0.12f * lens }
-                .shadow((6 + 8 * lens).dp, RoundedCornerShape(24.dp), spotColor = Color(0x592B2478))
                 .clip(RoundedCornerShape(24.dp))
-                .background(Color.White.copy(alpha = 0.9f - 0.5f * lens))
-                .border((1.5f * lens).dp, Color.White, RoundedCornerShape(24.dp)),
+                .background(Accent.copy(alpha = 0.12f + 0.06f * lens))
+                .border((1.5f * lens).dp, Accent.copy(alpha = 0.5f), RoundedCornerShape(24.dp)),
         )
         Row(
             Modifier.fillMaxSize()

@@ -29,13 +29,13 @@
   const fillIcons = (root = document) => $$('[data-icon]', root).forEach((el) => { if (!el.firstChild) el.innerHTML = icon(el.dataset.icon); });
 
   const CATS = [
-    { id: 'food', name: 'Oziq-ovqat', icon: 'food', color: '#22b07d' },
-    { id: 'transport', name: 'Transport', icon: 'taxi', color: '#3b82f6' },
-    { id: 'home', name: 'Uy', icon: 'home', color: '#f59e0b' },
-    { id: 'fun', name: "Ko'ngilochar", icon: 'fun', color: '#ec4899' },
-    { id: 'health', name: "Sog'liq", icon: 'health', color: '#ef4462' },
-    { id: 'study', name: "Ta'lim", icon: 'study', color: '#8b5cf6' },
-    { id: 'other', name: 'Boshqa', icon: 'other', color: '#64748b' },
+    { id: 'food', name: 'Oziq-ovqat', icon: 'food', color: '#34d399' },
+    { id: 'transport', name: 'Transport', icon: 'taxi', color: '#60a5fa' },
+    { id: 'home', name: 'Uy', icon: 'home', color: '#fbbf24' },
+    { id: 'fun', name: "Ko'ngilochar", icon: 'fun', color: '#f472b6' },
+    { id: 'health', name: "Sog'liq", icon: 'health', color: '#fb7185' },
+    { id: 'study', name: "Ta'lim", icon: 'study', color: '#a78bfa' },
+    { id: 'other', name: 'Boshqa', icon: 'other', color: '#94a3b8' },
   ];
   const cat = (id) => CATS.find((c) => c.id === id) || CATS[CATS.length - 1];
 
@@ -82,7 +82,7 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
   };
   const burst = (x, y) => {
-    const colors = ['#6d5bff', '#22c3a6', '#ffd166', '#ff5f8f'];
+    const colors = ['#c6f432', '#ffffff', '#60a5fa', '#f472b6'];
     for (let i = 0; i < 14; i++) {
       const p = document.createElement('i'); p.className = 'burst';
       const a = (Math.PI * 2 * i) / 14, r = 40 + Math.random() * 30;
@@ -141,10 +141,10 @@
 
   // ================= SETUP: name, goal, average spending =================
   const GOALS = [
-    { id: 'save', name: 'Pul tejash', icon: 'coin', color: '#22b07d' },
-    { id: 'control', name: 'Xarajatni nazorat qilish', icon: 'wallet', color: '#3b82f6' },
-    { id: 'plan', name: 'Kunni rejalash', icon: 'calendar', color: '#6d5bff' },
-    { id: 'habit', name: 'Odat shakllantirish', icon: 'flame', color: '#ff6b35' },
+    { id: 'save', name: 'Pul tejash', icon: 'coin', color: '#34d399' },
+    { id: 'control', name: 'Xarajatni nazorat qilish', icon: 'wallet', color: '#60a5fa' },
+    { id: 'plan', name: 'Kunni rejalash', icon: 'calendar', color: '#a78bfa' },
+    { id: 'habit', name: 'Odat shakllantirish', icon: 'flame', color: '#fb923c' },
   ];
   const goalName = (id) => (GOALS.find((g) => g.id === id) || {}).name || '';
   const NAME_RE = /^[\p{L}'ʻʼ‘’ -]{2,30}$/u;
@@ -521,7 +521,7 @@
     const { total, groups } = monthGroups(db.expenses.filter((e) => e.date.startsWith(monthPrefix())));
     $('#mTotal').textContent = short(total);
     const C = 2 * Math.PI * 46; let off = 0;
-    let svg = `<circle cx="60" cy="60" r="46" stroke="rgba(20,22,43,.06)"/>`;
+    let svg = `<circle cx="60" cy="60" r="46" stroke="rgba(255,255,255,.07)"/>`;
     groups.forEach((g) => {
       const len = (g.sum / total) * C, gap = groups.length > 1 ? 2 : 0;
       svg += `<circle cx="60" cy="60" r="46" stroke="${g.c.color}" stroke-dasharray="0 ${C}" stroke-dashoffset="${-off}" data-len="${Math.max(0, len - gap)}"/>`;

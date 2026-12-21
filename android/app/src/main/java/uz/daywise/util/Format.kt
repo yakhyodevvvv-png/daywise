@@ -32,13 +32,13 @@ fun String.capitalized() = replaceFirstChar { it.uppercase() }
 data class Category(val id: String, val title: String, @DrawableRes val icon: Int, val color: Color)
 
 val CATEGORIES = listOf(
-    Category("food", "Oziq-ovqat", R.drawable.ic_food, Color(0xFF22B07D)),
-    Category("transport", "Transport", R.drawable.ic_taxi, Color(0xFF3B82F6)),
-    Category("home", "Uy", R.drawable.ic_home, Color(0xFFF59E0B)),
-    Category("fun", "Ko'ngilochar", R.drawable.ic_fun, Color(0xFFEC4899)),
-    Category("health", "Sog'liq", R.drawable.ic_health, Color(0xFFEF4462)),
-    Category("study", "Ta'lim", R.drawable.ic_study, Color(0xFF8B5CF6)),
-    Category("other", "Boshqa", R.drawable.ic_other, Color(0xFF64748B)),
+    Category("food", "Oziq-ovqat", R.drawable.ic_food, Color(0xFF34D399)),
+    Category("transport", "Transport", R.drawable.ic_taxi, Color(0xFF60A5FA)),
+    Category("home", "Uy", R.drawable.ic_home, Color(0xFFFBBF24)),
+    Category("fun", "Ko'ngilochar", R.drawable.ic_fun, Color(0xFFF472B6)),
+    Category("health", "Sog'liq", R.drawable.ic_health, Color(0xFFFB7185)),
+    Category("study", "Ta'lim", R.drawable.ic_study, Color(0xFFA78BFA)),
+    Category("other", "Boshqa", R.drawable.ic_other, Color(0xFF94A3B8)),
 )
 
 fun category(id: String): Category = CATEGORIES.firstOrNull { it.id == id } ?: CATEGORIES.last()

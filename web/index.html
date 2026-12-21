@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
-  <meta name="theme-color" content="#F3F4FB" />
+  <meta name="theme-color" content="#0E0F12" />
   <meta name="description" content="DayWise — byudjetli kundalik rejalashtiruvchi" />
   <title>DayWise</title>
   <link rel="icon" href="logo.svg" type="image/svg+xml" />
@@ -11,11 +11,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="styles.css?v=5" />
 </head>
 <body>
-  <!-- decorative colour blobs that make the glass visible -->
-  <div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div>
 
   <!-- ===== SPLASH ===== -->
   <section id="splash" class="splash">
@@ -23,12 +21,12 @@
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <defs>
           <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#6D5BFF" /><stop offset="1" stop-color="#22C3A6" />
+            <stop offset="0" stop-color="#D4FA4F" /><stop offset="1" stop-color="#A6E022" />
           </linearGradient>
         </defs>
         <rect width="64" height="64" rx="18" fill="url(#lg)" />
-        <path class="lm-check" d="M18 33l9 9 19-20" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
-        <circle class="lm-coin" cx="47" cy="45" r="7" fill="#FFD166" stroke="#fff" stroke-width="2.5" />
+        <path class="lm-check" d="M18 33l9 9 19-20" fill="none" stroke="#0E0F12" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+        <circle class="lm-coin" cx="47" cy="45" r="7" fill="#0E0F12" stroke="#D4FA4F" stroke-width="2.5" />
       </svg>
     </div>
     <h1 class="splash-title" aria-label="DayWise"></h1>
@@ -211,10 +209,10 @@
         </div>
 
         <div class="tiles">
-          <div class="tile card"><span class="tile-ic" style="--c:#6d5bff" data-icon="today"></span><small>Vazifalar</small><b id="tTasks">0 / 0</b><div class="meter"><i id="tTasksBar"></i></div></div>
-          <div class="tile card"><span class="tile-ic" style="--c:#ff6b35" data-icon="flame"></span><small>Odatlar bajarildi</small><b id="tHabits">0%</b><div class="meter"><i id="tHabitsBar" style="--c:#ff6b35"></i></div></div>
-          <div class="tile card"><span class="tile-ic" style="--c:#22b07d" data-icon="target"></span><small>Reja bo'yicha</small><b id="tPlan">0</b><em id="tPlanNote"></em></div>
-          <div class="tile card"><span class="tile-ic" style="--c:#3b82f6" data-icon="coin"></span><small>Xarajatlar soni</small><b id="tCount">0</b><em id="tCountNote"></em></div>
+          <div class="tile card"><span class="tile-ic" style="--c:#a78bfa" data-icon="today"></span><small>Vazifalar</small><b id="tTasks">0 / 0</b><div class="meter"><i id="tTasksBar"></i></div></div>
+          <div class="tile card"><span class="tile-ic" style="--c:#fb923c" data-icon="flame"></span><small>Odatlar bajarildi</small><b id="tHabits">0%</b><div class="meter"><i id="tHabitsBar" style="--c:#fb923c"></i></div></div>
+          <div class="tile card"><span class="tile-ic" style="--c:#34d399" data-icon="target"></span><small>Reja bo'yicha</small><b id="tPlan">0</b><em id="tPlanNote"></em></div>
+          <div class="tile card"><span class="tile-ic" style="--c:#60a5fa" data-icon="coin"></span><small>Xarajatlar soni</small><b id="tCount">0</b><em id="tCountNote"></em></div>
         </div>
 
         <div class="block">
@@ -406,7 +404,7 @@
 
   <div class="toast" id="toast" role="status"></div>
 
-  <script src="icons.js?v=4"></script>
-  <script src="app.js?v=4"></script>
+  <script src="icons.js?v=5"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

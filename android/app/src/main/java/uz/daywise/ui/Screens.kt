@@ -119,8 +119,8 @@ private val BlockGap = Modifier.padding(top = 12.dp)
 fun TopBar(@DrawableRes icon: Int, eyebrow: String, title: String, brush: Brush = Grad, trailing: @Composable RowScope.() -> Unit = {}) {
     val titleStyle = androidx.compose.ui.text.TextStyle(fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Ink, letterSpacing = (-0.4).sp)
     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(46.dp).shadow(10.dp, RoundedCornerShape(16.dp), spotColor = Accent).clip(RoundedCornerShape(16.dp)).background(brush), contentAlignment = Alignment.Center) {
-            Ic(icon, Color.White, 24.dp)
+        Box(Modifier.size(46.dp).clip(RoundedCornerShape(16.dp)).background(Card).border(1.dp, Line, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+            Ic(icon, Accent, 24.dp)
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -148,30 +148,30 @@ fun MonthSwitch(month: YearMonth, onMonth: (YearMonth) -> Unit) {
 @Composable
 fun Hero(label: String, number: String, unit: String?, stats: List<Pair<String, String>>, brush: Brush = Grad, meter: Float? = null) {
     Column(
-        Modifier.fillMaxWidth().shadow(22.dp, RoundedCornerShape(26.dp), spotColor = Accent).clip(RoundedCornerShape(26.dp)).background(brush)
-            .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Card).border(1.dp, Line, RoundedCornerShape(26.dp))
+            .padding(20.dp),
+        horizontalAlignment = Alignment.Start,
     ) {
-        T(label, 13.5.sp, FontWeight.SemiBold, Color.White.copy(alpha = 0.85f))
+        T(label, 13.5.sp, FontWeight.SemiBold, Ink2)
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.Bottom) {
-            T(number, 38.sp, FontWeight.ExtraBold, Color.White)
-            if (unit != null) T(" $unit", 16.sp, FontWeight.Bold, Color.White.copy(alpha = 0.8f), Modifier.padding(bottom = 5.dp))
+            T(number, 40.sp, FontWeight.ExtraBold, Ink)
+            if (unit != null) T(" $unit", 16.sp, FontWeight.Bold, Ink3, Modifier.padding(bottom = 6.dp))
         }
         if (meter != null) {
             val m by animateFloatAsState(meter.coerceIn(0f, 1f), tween(900), label = "heroMeter")
             Spacer(Modifier.height(10.dp))
-            Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(6.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.22f))) {
-                Box(Modifier.fillMaxWidth(m).fillMaxHeight().clip(CircleShape).background(if (meter > 1f) Color(0xFFFFD1D8) else Color.White))
+            Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(Ink.copy(alpha = 0.08f))) {
+                Box(Modifier.fillMaxWidth(m).fillMaxHeight().clip(CircleShape).background(if (meter > 1f) Danger else Accent))
             }
         }
         Spacer(Modifier.height(16.dp))
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.16f))) {
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Card2)) {
             stats.forEachIndexed { i, (k, v) ->
-                if (i > 0) Box(Modifier.width(1.dp).height(46.dp).background(Color.White.copy(alpha = 0.25f)).align(Alignment.CenterVertically))
+                if (i > 0) Box(Modifier.width(1.dp).height(46.dp).background(Line).align(Alignment.CenterVertically))
                 Column(Modifier.weight(1f).padding(vertical = 10.dp, horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    T(k, if (stats.size > 2) 11.sp else 12.sp, FontWeight.SemiBold, Color.White.copy(alpha = 0.85f), maxLines = 1)
-                    T(v, if (stats.size > 2) 13.5.sp else 15.sp, FontWeight.Bold, Color.White, maxLines = 1)
+                    T(k, if (stats.size > 2) 11.sp else 12.sp, FontWeight.SemiBold, Ink3, maxLines = 1)
+                    T(v, if (stats.size > 2) 13.5.sp else 15.sp, FontWeight.Bold, Ink, maxLines = 1)
                 }
             }
         }
@@ -182,7 +182,7 @@ fun Hero(label: String, number: String, unit: String?, stats: List<Pair<String, 
 fun BlockHead(title: String, modifier: Modifier = Modifier, step: Int? = null, trailing: @Composable () -> Unit = {}) {
     Row(modifier.fillMaxWidth().heightIn(min = 36.dp).padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         if (step != null) {
-            Box(Modifier.size(24.dp).clip(RoundedCornerShape(8.dp)).background(Grad), contentAlignment = Alignment.Center) { T("$step", 13.sp, FontWeight.Bold, Color.White) }
+            Box(Modifier.size(24.dp).clip(RoundedCornerShape(8.dp)).background(Grad), contentAlignment = Alignment.Center) { T("$step", 13.sp, FontWeight.Bold, OnAccent) }
             Spacer(Modifier.width(10.dp))
         }
         T(title, 17.sp, FontWeight.ExtraBold, modifier = Modifier.weight(1f))
@@ -327,10 +327,10 @@ private fun CalendarBlock(tasks: List<Task>, sel: String, today: String, onPick:
                                 .clickable { onPick(k); anchor = day },
                             contentAlignment = Alignment.Center,
                         ) {
-                            T("${day.dayOfMonth}", 15.sp, FontWeight.Bold, when { isSel -> Color.White; k == today -> Accent; muted -> Color(0xFFC6C8DA); else -> Ink })
+                            T("${day.dayOfMonth}", 15.sp, FontWeight.Bold, when { isSel -> OnAccent; k == today -> Accent; muted -> Color(0xFF3C4047); else -> Ink })
                             if (dayTasks.isNotEmpty()) Box(
                                 Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp).size(5.dp).clip(CircleShape)
-                                    .background(if (isSel) Color.White else if (dayTasks.all { it.isDone }) Accent2 else Accent),
+                                    .background(if (isSel) OnAccent else if (dayTasks.all { it.isDone }) Accent else Ink3),
                             )
                         }
                     }
@@ -437,16 +437,16 @@ fun HomeScreen(d: AppData, month: YearMonth, onMonth: (YearMonth) -> Unit, onDet
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Tile(R.drawable.ic_today, Accent, "Vazifalar", "$md / ${mt.size}", progress = if (mt.isEmpty()) 0f else md.toFloat() / mt.size)
-                    Tile(R.drawable.ic_flame, Color(0xFFFF6B35), "Odatlar bajarildi", "$hp%", progress = hp / 100f)
+                    Tile(R.drawable.ic_flame, Color(0xFFFB923C), "Odatlar bajarildi", "$hp%", progress = hp / 100f)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     val diff = act - est
                     Tile(
-                        R.drawable.ic_target, Color(0xFF22B07D), "Reja bo'yicha", if (planned.isEmpty()) "—" else short(act),
+                        R.drawable.ic_target, Color(0xFF34D399), "Reja bo'yicha", if (planned.isEmpty()) "—" else short(act),
                         note = when { planned.isEmpty() -> "Narxli vazifa yo'q"; diff > 0 -> "Rejadan ${short(diff)} ko'p"; diff < 0 -> "${short(-diff)} tejaldi"; else -> "Rejaga teng" },
-                        noteColor = when { planned.isEmpty() -> Ink3; diff > 0 -> Danger; else -> Color(0xFF16A34A) },
+                        noteColor = when { planned.isEmpty() -> Ink3; diff > 0 -> Danger; else -> Good },
                     )
-                    Tile(R.drawable.ic_coin, Color(0xFF3B82F6), "Xarajatlar soni", "${exps.size}", note = "${exps.count { it.taskId != null }} tasi vazifadan")
+                    Tile(R.drawable.ic_coin, Color(0xFF60A5FA), "Xarajatlar soni", "${exps.size}", note = "${exps.count { it.taskId != null }} tasi vazifadan")
                 }
             }
         }
@@ -555,11 +555,11 @@ fun HabitsScreen(d: AppData, vm: AppViewModel) {
                         T(c.title + (h.estimatedCost?.let { " · ~${fmt(it)} so'm" } ?: ""), 12.5.sp, FontWeight.SemiBold, Ink3, maxLines = 1)
                     }
                     Row(
-                        Modifier.height(30.dp).clip(CircleShape).background(if (s > 0) Color(0xFFFFF1E6) else Ink.copy(alpha = 0.05f)).padding(horizontal = 10.dp),
+                        Modifier.height(30.dp).clip(CircleShape).background(if (s > 0) Color(0x24FB923C) else Ink.copy(alpha = 0.05f)).padding(horizontal = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Ic(R.drawable.ic_flame, if (s > 0) Color(0xFFFF6B35) else Ink3, 16.dp); Spacer(Modifier.width(4.dp))
-                        T("$s kun", 13.sp, FontWeight.ExtraBold, if (s > 0) Color(0xFFC2410C) else Ink3)
+                        Ic(R.drawable.ic_flame, if (s > 0) Color(0xFFFB923C) else Ink3, 16.dp); Spacer(Modifier.width(4.dp))
+                        T("$s kun", 13.sp, FontWeight.ExtraBold, if (s > 0) Color(0xFFFB923C) else Ink3)
                     }
                     DeleteBtn { vm.deleteTask(h) }
                 }
@@ -569,10 +569,10 @@ fun HabitsScreen(d: AppData, vm: AppViewModel) {
                         val on = done(h.id, day)
                         Box(
                             Modifier.weight(1f).height(28.dp).clip(RoundedCornerShape(9.dp))
-                                .background(if (on) Brush.linearGradient(listOf(Color(0xFFFFB347), Color(0xFFFF5F6D))) else Brush.linearGradient(listOf(Ink.copy(alpha = 0.05f), Ink.copy(alpha = 0.05f))))
-                                .then(if (back == 0) Modifier.border(1.5.dp, Color(0xFFFF6B35), RoundedCornerShape(9.dp)) else Modifier),
+                                .background(if (on) Grad else Brush.linearGradient(listOf(Ink.copy(alpha = 0.05f), Ink.copy(alpha = 0.05f))))
+                                .then(if (back == 0) Modifier.border(1.5.dp, Accent, RoundedCornerShape(9.dp)) else Modifier),
                             contentAlignment = Alignment.Center,
-                        ) { T(WEEK_SHORT[day.dayOfWeek.value - 1], 10.5.sp, FontWeight.ExtraBold, if (on) Color.White else Ink3) }
+                        ) { T(WEEK_SHORT[day.dayOfWeek.value - 1], 10.5.sp, FontWeight.ExtraBold, if (on) OnAccent else Ink3) }
                     }
                 }
             }
@@ -671,7 +671,7 @@ fun AddScreen(vm: AppViewModel, preset: AddPreset?, onSaved: (goTo: Int, month: 
                                 T("Har kuni takrorlash", 15.sp, FontWeight.Bold)
                                 T("Odatlar bo'limiga tushadi va streak hisoblanadi", 12.5.sp, FontWeight.SemiBold, Ink3)
                             }
-                            Switch(repeat, { repeat = it }, colors = SwitchDefaults.colors(checkedTrackColor = Accent2, checkedThumbColor = Color.White))
+                            Switch(repeat, { repeat = it }, colors = SwitchDefaults.colors(checkedTrackColor = Accent2, checkedThumbColor = OnAccent))
                         }
                     }
                 }
@@ -714,7 +714,7 @@ private fun RowScope.KindCard(on: Boolean, @DrawableRes icon: Int, title: String
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Box(Modifier.padding(bottom = 4.dp).size(38.dp).clip(RoundedCornerShape(13.dp)).then(if (on) Modifier.background(Grad) else Modifier.background(Ink.copy(alpha = 0.05f))), contentAlignment = Alignment.Center) {
-            Ic(icon, if (on) Color.White else Ink2, 20.dp)
+            Ic(icon, if (on) OnAccent else Ink2, 20.dp)
         }
         T(title, 16.sp, FontWeight.ExtraBold)
         T(body, 12.5.sp, FontWeight.SemiBold, Ink3)
@@ -730,8 +730,8 @@ fun QuickRow(items: List<Pair<String, Boolean>>, icons: Map<Int, Int> = emptyMap
                 Modifier.height(36.dp).clip(RoundedCornerShape(12.dp)).background(if (on) Ink else Ink.copy(alpha = 0.05f)).clickable { onClick(i) }.padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                icons[i]?.let { Ic(it, if (on) Color.White else Ink2, 17.dp); Spacer(Modifier.width(6.dp)) }
-                T(label, 13.sp, FontWeight.Bold, if (on) Color.White else Ink2, maxLines = 1)
+                icons[i]?.let { Ic(it, if (on) OnAccent else Ink2, 17.dp); Spacer(Modifier.width(6.dp)) }
+                T(label, 13.sp, FontWeight.Bold, if (on) OnAccent else Ink2, maxLines = 1)
             }
         }
     }

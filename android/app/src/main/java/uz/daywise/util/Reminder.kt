@@ -62,7 +62,7 @@ object Notifier {
         )
         val n = NotificationCompat.Builder(context, channel)
             .setSmallIcon(icon)
-            .setColor(0xFF6D5BFF.toInt())
+            .setColor(0xFFC6F432.toInt())
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))

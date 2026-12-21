@@ -69,31 +69,34 @@ import uz.daywise.util.CATEGORIES
 import uz.daywise.util.Category
 
 /* ---------------- palette ---------------- */
-val Bg = Color(0xFFF3F4FB)
-val Ink = Color(0xFF14162B)
-val Ink2 = Color(0xFF5D6180)
-val Ink3 = Color(0xFF9A9DB5)
-val Line = Color(0x1214162B)
-val Accent = Color(0xFF6D5BFF)
-val Accent2 = Color(0xFF22C3A6)
-val Danger = Color(0xFFEF4462)
-val Grad = Brush.linearGradient(listOf(Color(0xFF6D5BFF), Color(0xFF8F6BFF), Color(0xFF22C3A6)))
+val Bg = Color(0xFF0E0F12)
+val Card = Color(0xFF17191E)
+val Card2 = Color(0xFF1F2228)
+val Ink = Color(0xFFF2F3F5)
+val Ink2 = Color(0xFFA3A8B1)
+val Ink3 = Color(0xFF6E737C)
+val Line = Color(0x12FFFFFF)
+val Accent = Color(0xFFC6F432)
+val OnAccent = Color(0xFF0E0F12)
+val Accent2 = Color(0xFFC6F432)
+val Danger = Color(0xFFFF5A5F)
+val Good = Color(0xFF4ADE80)
+val Grad: Brush = androidx.compose.ui.graphics.SolidColor(Accent)
 
 @Composable
 fun DayWiseTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = lightColorScheme(primary = Accent, secondary = Accent2, background = Bg, surface = Color.White, onSurface = Ink, error = Danger),
+        colorScheme = androidx.compose.material3.darkColorScheme(primary = Accent, onPrimary = OnAccent, secondary = Accent2, onSecondary = OnAccent, background = Bg, onBackground = Ink, surface = Card, onSurface = Ink, surfaceVariant = Card2, onSurfaceVariant = Ink2, surfaceContainerHigh = Card2, surfaceContainerHighest = Card2, outline = Ink3, error = Danger),
         content = content,
     )
 }
 
-fun Color.tint(alpha: Float = 0.14f) = copy(alpha = alpha).compositeOver(Color.White)
+fun Color.tint(alpha: Float = 0.16f) = copy(alpha = alpha).compositeOver(Card)
 
-/** White translucent card with a hairline border. */
+/** Flat dark card with a hairline border. */
 fun Modifier.card(radius: Dp = 22.dp) = this
-    .shadow(14.dp, RoundedCornerShape(radius), ambientColor = Color(0x332B2478), spotColor = Color(0x332B2478))
     .clip(RoundedCornerShape(radius))
-    .background(Color.White.copy(alpha = 0.88f))
+    .background(Card)
     .border(1.dp, Line, RoundedCornerShape(radius))
 
 fun Modifier.noRippleClick(onClick: () -> Unit) = clickable(interactionSource = null, indication = null, onClick = onClick)
@@ -109,19 +112,8 @@ fun T(text: String, size: TextUnit = 15.sp, weight: FontWeight = FontWeight.Semi
 /** Soft animated colour blobs behind everything, so the glass bar has something to show through. */
 @Composable
 fun BlobBackground() {
-    val inf = rememberInfiniteTransition(label = "blobs")
-    val p by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(18000), RepeatMode.Reverse), label = "p")
-    Box(
-        Modifier.fillMaxSize().background(Bg).drawBehind {
-            fun blob(c: Color, x: Float, y: Float, r: Float) = drawCircle(
-                Brush.radialGradient(listOf(c.copy(alpha = 0.55f), Color.Transparent), center = Offset(x, y), radius = r), r, Offset(x, y),
-            )
-            val w = size.width; val h = size.height
-            blob(Color(0xFFB9B0FF), w * (0.05f + 0.15f * p), h * (0.05f + 0.05f * p), w * 0.75f)
-            blob(Color(0xFF9FF0DC), w * (1.0f - 0.15f * p), h * (0.8f - 0.05f * p), w * 0.7f)
-            blob(Color(0xFFFFD1DC), w * (0.0f + 0.12f * p), h * 0.5f, w * 0.55f)
-        },
-    )
+    // dark premium theme: a plain background, no blobs
+    Box(Modifier.fillMaxSize().background(Bg))
 }
 
 @Composable
@@ -138,10 +130,10 @@ fun CheckCircle(checked: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
     Box(
         Modifier.size(28.dp).clip(shape)
-            .then(if (checked) Modifier.background(Grad) else Modifier.border(2.dp, Color(0xFFD4D6E6), shape))
+            .then(if (checked) Modifier.background(Grad) else Modifier.border(2.dp, Ink.copy(alpha = 0.18f), shape))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Ic(R.drawable.ic_check, Color.White, 18.dp, Modifier.scale(s)) }
+    ) { Ic(R.drawable.ic_check, OnAccent, 18.dp, Modifier.scale(s)) }
 }
 
 @Composable
@@ -151,20 +143,19 @@ fun IconButtonSoft(@DrawableRes id: Int, onClick: () -> Unit, active: Boolean = 
             .then(if (active) Modifier.background(Grad) else Modifier)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Ic(id, if (active) Color.White else Ink, size * 0.48f) }
+    ) { Ic(id, if (active) OnAccent else Ink, size * 0.48f) }
 }
 
 @Composable
 fun GradientButton(text: String, modifier: Modifier = Modifier, @DrawableRes trailing: Int? = null, onClick: () -> Unit) {
     Row(
         modifier.height(54.dp)
-            .shadow(18.dp, RoundedCornerShape(18.dp), spotColor = Accent, ambientColor = Accent)
             .clip(RoundedCornerShape(18.dp)).background(Grad).clickable(onClick = onClick)
             .padding(horizontal = 26.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
     ) {
-        T(text, 16.sp, FontWeight.Bold, Color.White)
-        if (trailing != null) { Spacer(Modifier.width(8.dp)); Ic(trailing, Color.White, 20.dp) }
+        T(text, 16.sp, FontWeight.Bold, OnAccent)
+        if (trailing != null) { Spacer(Modifier.width(8.dp)); Ic(trailing, OnAccent, 20.dp) }
     }
 }
 
@@ -269,7 +260,7 @@ fun EmptyState(@DrawableRes icon: Int, text: String) {
             .border(1.5.dp, Ink.copy(alpha = 0.12f), RoundedCornerShape(20.dp)).padding(22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Ic(icon, Color(0xFFC3C6DC), 34.dp)
+        Ic(icon, Color(0xFF3C4047), 34.dp)
         Spacer(Modifier.height(6.dp))
         T(text, 14.sp, FontWeight.SemiBold, Ink3, align = TextAlign.Center)
     }

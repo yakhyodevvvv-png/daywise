@@ -56,7 +56,7 @@ fun SpendSheet(p: PendingSpend, vm: AppViewModel) {
     var amount by remember(p) { mutableStateOf(p.task.estimatedCost?.toString() ?: "") }
     var cat by remember(p) { mutableStateOf(p.task.category) }
     var err by remember(p) { mutableStateOf<String?>(null) }
-    ModalBottomSheet(onDismissRequest = vm::dismissSpend, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), shape = SheetShape, containerColor = Color.White) {
+    ModalBottomSheet(onDismissRequest = vm::dismissSpend, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), shape = SheetShape, containerColor = Card) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp).padding(bottom = 26.dp).navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             CatIcon(category(cat), 58.dp, 30.dp)
             T("Qancha sarfladingiz?", 22.sp, FontWeight.ExtraBold)
@@ -85,9 +85,9 @@ fun HabitSheet(vm: AppViewModel, onClose: () -> Unit) {
     var cat by remember { mutableStateOf("health") }
     var amount by remember { mutableStateOf("") }
     var err by remember { mutableStateOf<String?>(null) }
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), shape = SheetShape, containerColor = Color.White) {
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), shape = SheetShape, containerColor = Card) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp).padding(bottom = 26.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            SheetTitle(R.drawable.ic_flame, "Yangi odat", "Har kuni bajariladigan ish", Brush.linearGradient(listOf(Color(0xFFFFB347), Color(0xFFFF5F6D))))
+            SheetTitle(R.drawable.ic_flame, "Yangi odat", "Har kuni bajariladigan ish", Grad)
             Field("Odat nomi", title, { title = it; err = null }, "Masalan: 20 daqiqa kitob o'qish", err)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { T("Kategoriya", 14.sp, FontWeight.Bold); CategoryChips(cat, { cat = it }) }
             Field("Kunlik narx", amount, { amount = it }, "0", money = true, hint = "(ixtiyoriy)")
@@ -114,12 +114,12 @@ fun SettingsSheet(vm: AppViewModel, onClose: () -> Unit) {
     var pickTime by remember { mutableStateOf<Int?>(null) } // 0 = evening, 1 = habits
     val ask = rememberNotificationPermission { ok -> if (!ok) toast(ctx, "Bildirishnomaga ruxsat berilmadi") }
 
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), shape = SheetShape, containerColor = Color.White) {
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), shape = SheetShape, containerColor = Card) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).padding(bottom = 26.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             SheetTitle(R.drawable.ic_bell, "Bildirishnomalar", "Nima va qachon eslatilsin", Grad)
             SettingRow(R.drawable.ic_today, Accent, "Kechki eslatma", "Ochiq vazifalar haqida", s.evening, { s = s.copy(evening = it) }, s.eveningTime) { pickTime = 0 }
-            SettingRow(R.drawable.ic_flame, Color(0xFFFF6B35), "Odat eslatmasi", "Streak uzilmasin deb", s.habits, { s = s.copy(habits = it) }, s.habitsTime) { pickTime = 1 }
-            SettingRow(R.drawable.ic_calendar, Color(0xFF3B82F6), "Vazifa vaqti", "Soat qo'yilgan vazifalar o'z vaqtida", s.taskTimes, { s = s.copy(taskTimes = it) })
+            SettingRow(R.drawable.ic_flame, Color(0xFFFB923C), "Odat eslatmasi", "Streak uzilmasin deb", s.habits, { s = s.copy(habits = it) }, s.habitsTime) { pickTime = 1 }
+            SettingRow(R.drawable.ic_calendar, Color(0xFF60A5FA), "Vazifa vaqti", "Soat qo'yilgan vazifalar o'z vaqtida", s.taskTimes, { s = s.copy(taskTimes = it) })
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Field("Oylik byudjet limiti", budget, { budget = it }, "Limit yo'q", money = true, hint = "(80% va 100% da ogohlantiradi)")
             }
@@ -143,7 +143,7 @@ fun SettingsSheet(vm: AppViewModel, onClose: () -> Unit) {
 @Composable
 private fun SheetTitle(icon: Int, title: String, sub: String, brush: Brush) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(58.dp).clip(RoundedCornerShape(20.dp)).background(brush), contentAlignment = Alignment.Center) { Ic(icon, Color.White, 30.dp) }
+        Box(Modifier.size(58.dp).clip(RoundedCornerShape(20.dp)).background(brush), contentAlignment = Alignment.Center) { Ic(icon, OnAccent, 30.dp) }
         Spacer(Modifier.width(14.dp))
         Column { T(title, 22.sp, FontWeight.ExtraBold); T(sub, 14.sp, FontWeight.SemiBold, Ink2) }
     }
@@ -159,7 +159,7 @@ private fun SettingRow(icon: Int, color: Color, title: String, sub: String, on: 
             QuickRow(listOf(time to false)) { onTime() }
             Spacer(Modifier.width(8.dp))
         }
-        Switch(on, onToggle, colors = SwitchDefaults.colors(checkedTrackColor = Accent2, checkedThumbColor = Color.White))
+        Switch(on, onToggle, colors = SwitchDefaults.colors(checkedTrackColor = Accent2, checkedThumbColor = OnAccent))
     }
 }
 
@@ -170,7 +170,7 @@ fun TimeDialog(initial: String, onPick: (String) -> Unit, onDismiss: () -> Unit)
     val st = rememberTimePickerState(h, m, is24Hour = true)
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color.White,
+        containerColor = Card,
         title = { T("Vaqtni tanlang", 18.sp, FontWeight.ExtraBold) },
         text = { TimePicker(st, colors = TimePickerDefaults.colors(selectorColor = Accent, timeSelectorSelectedContainerColor = Accent.tint())) },
         confirmButton = { TextButton({ onPick("%02d:%02d".format(st.hour, st.minute)) }) { T("Tanlash", 15.sp, FontWeight.Bold, Accent) } },

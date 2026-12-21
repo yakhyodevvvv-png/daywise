@@ -56,10 +56,10 @@ import uz.daywise.util.fmt
 data class Goal(val id: String, val title: String, @DrawableRes val icon: Int, val color: Color)
 
 val GOALS = listOf(
-    Goal("save", "Pul tejash", R.drawable.ic_coin, Color(0xFF22B07D)),
-    Goal("control", "Xarajatni nazorat qilish", R.drawable.ic_wallet, Color(0xFF3B82F6)),
-    Goal("plan", "Kunni rejalash", R.drawable.ic_calendar, Color(0xFF6D5BFF)),
-    Goal("habit", "Odat shakllantirish", R.drawable.ic_flame, Color(0xFFFF6B35)),
+    Goal("save", "Pul tejash", R.drawable.ic_coin, Color(0xFF34D399)),
+    Goal("control", "Xarajatni nazorat qilish", R.drawable.ic_wallet, Color(0xFF60A5FA)),
+    Goal("plan", "Kunni rejalash", R.drawable.ic_calendar, Color(0xFFA78BFA)),
+    Goal("habit", "Odat shakllantirish", R.drawable.ic_flame, Color(0xFFFB923C)),
 )
 fun goalTitle(id: String) = GOALS.firstOrNull { it.id == id }?.title ?: ""
 
@@ -103,7 +103,7 @@ private fun GoalGrid(selected: String?, error: String?, onPick: (String) -> Unit
                     val on = g.id == selected
                     val shape = RoundedCornerShape(16.dp)
                     Row(
-                        Modifier.weight(1f).fillMaxHeight().heightIn(min = 54.dp).clip(shape).background(if (on) Color.White else Ink.copy(alpha = 0.045f))
+                        Modifier.weight(1f).fillMaxHeight().heightIn(min = 54.dp).clip(shape).background(if (on) Card2 else Ink.copy(alpha = 0.045f))
                             .border(1.5.dp, if (on) Accent else if (error != null) Danger.copy(alpha = 0.5f) else Color.Transparent, shape)
                             .clickable { onPick(g.id) }.padding(horizontal = 10.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -153,7 +153,7 @@ fun SetupScreen(vm: AppViewModel, onDone: () -> Unit) {
         ) { s ->
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Box(Modifier.size(58.dp).clip(RoundedCornerShape(20.dp)).background(Grad), contentAlignment = Alignment.Center) {
-                    Ic(if (s == 0) R.drawable.ic_sparkle else R.drawable.ic_target, Color.White, 30.dp)
+                    Ic(if (s == 0) R.drawable.ic_sparkle else R.drawable.ic_target, OnAccent, 30.dp)
                 }
                 if (s == 0) {
                     T("Keling, tanishaylik", 28.sp, FontWeight.ExtraBold)
@@ -200,7 +200,7 @@ fun Avatar(initials: String, size: androidx.compose.ui.unit.Dp = 46.dp, onClick:
     Box(
         Modifier.size(size).clip(RoundedCornerShape(size * 0.35f)).background(Grad).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,
-    ) { T(initials, (size.value * 0.33f).sp, FontWeight.ExtraBold, Color.White) }
+    ) { T(initials, (size.value * 0.33f).sp, FontWeight.ExtraBold, OnAccent) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -213,7 +213,7 @@ fun ProfileSheet(vm: AppViewModel, p: Profile, onClose: () -> Unit) {
     var firstErr by rememberSaveable { mutableStateOf<String?>(null) }
     var lastErr by rememberSaveable { mutableStateOf<String?>(null) }
     val amounts = androidx.compose.runtime.remember { Amounts(p.daily.toString(), p.monthly.takeIf { it > 0 }?.toString() ?: "") }
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), containerColor = Color.White) {
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), containerColor = Card) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).padding(bottom = 26.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Avatar(p.initials, 58.dp)

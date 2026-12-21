@@ -68,9 +68,9 @@ object Widgets {
 
 private val White = ColorProvider(Color.White)
 private val WhiteSoft = ColorProvider(Color(0xD9FFFFFF))
-private val Ink = ColorProvider(Color(0xFF14162B))
-private val Ink3 = ColorProvider(Color(0xFF9A9DB5))
-private val Accent = ColorProvider(Color(0xFF6D5BFF))
+private val Ink = ColorProvider(Color(0xFFF2F3F5))
+private val Ink3 = ColorProvider(Color(0xFF8A8F98))
+private val Accent = ColorProvider(Color(0xFFC6F432))
 
 @Composable
 private fun Label(text: String, color: ColorProvider, size: Int = 13, bold: Boolean = false, maxLines: Int = 1, modifier: GlanceModifier = GlanceModifier) =
@@ -167,8 +167,8 @@ class MonthWidget : GlanceAppWidget() {
                     LinearProgressIndicator(
                         progress = p,
                         modifier = GlanceModifier.fillMaxWidth().height(6.dp),
-                        color = ColorProvider(if (total > budget) Color(0xFFEF4462) else Color(0xFF6D5BFF)),
-                        backgroundColor = ColorProvider(Color(0x1414162B)),
+                        color = ColorProvider(if (total > budget) Color(0xFFFF5A5F) else Color(0xFFC6F432)),
+                        backgroundColor = ColorProvider(Color(0x14FFFFFF)),
                     )
                     Spacer(GlanceModifier.height(6.dp))
                     Label("Limit: ${fmt(budget)} · ${(total * 100 / budget)}%", Ink3, 12, true)
@@ -217,7 +217,7 @@ class HabitsWidget : GlanceAppWidget() {
                         Box(
                             GlanceModifier.size(20.dp).background(ImageProvider(if (on) R.drawable.widget_check_on else R.drawable.widget_check_off)),
                             contentAlignment = Alignment.Center,
-                        ) { if (on) Icon(R.drawable.ic_check, ColorProvider(Color(0xFFFF5F6D)), 14) }
+                        ) { if (on) Icon(R.drawable.ic_check, ColorProvider(Color(0xFF0E0F12)), 14) }
                         Spacer(GlanceModifier.width(8.dp))
                         Label(h.title, White, 13, modifier = GlanceModifier.defaultWeight())
                         Label("${streakOf(h.id, logs)} kun", WhiteSoft, 12, true)
