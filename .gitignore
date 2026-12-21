@@ -1,0 +1,11 @@
+.claude/
+# Android
+android/.gradle/
+android/.idea/
+android/.kotlin/
+android/local.properties
+android/build/
+android/app/build/
+android/captures/
+*.iml
+*.apk

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+  <meta name="theme-color" content="#F3F4FB" />
+  <meta name="description" content="DayWise — byudjetli kundalik rejalashtiruvchi" />
+  <title>DayWise</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- decorative colour blobs that make the glass visible -->
+  <div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div>
+
+  <!-- ===== SPLASH ===== -->
+  <section id="splash" class="splash">
+    <div class="logo-mark">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <defs>
+          <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#6D5BFF" /><stop offset="1" stop-color="#22C3A6" />
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" rx="18" fill="url(#lg)" />
+        <path class="lm-check" d="M18 33l9 9 19-20" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+        <circle class="lm-coin" cx="47" cy="45" r="7" fill="#FFD166" stroke="#fff" stroke-width="2.5" />
+      </svg>
+    </div>
+    <h1 class="splash-title" aria-label="DayWise"></h1>
+    <p class="splash-sub">Kun + byudjet, bitta joyda</p>
+  </section>
+
+  <!-- ===== ONBOARDING / GET STARTED ===== -->
+  <section id="onboarding" class="onboarding hidden" aria-label="Tanishuv">
+    <button class="ob-skip" id="obSkip">O'tkazib yuborish</button>
+    <div class="ob-viewport" id="obViewport">
+      <div class="ob-track" id="obTrack">
+        <!-- slide 1 -->
+        <div class="ob-slide">
+          <div class="ob-art art-tasks">
+            <div class="float-card c1"><span class="cb done"></span><b>Non va sut olish</b><em>25 000</em></div>
+            <div class="float-card c2"><span class="cb done"></span><b>Sport zal</b><em>—</em></div>
+            <div class="float-card c3"><span class="cb"></span><b>Kitob o'qish</b><em>20 daq</em></div>
+            <div class="orbit o1" data-icon="today"></div>
+            <div class="orbit o2" data-icon="calendar"></div>
+          </div>
+          <h2>Kuningizni <span class="grad">rejalang</span></h2>
+          <p>Vazifalarni qo'shing, belgilang va har biriga taxminiy narx yozing.</p>
+        </div>
+        <!-- slide 2 -->
+        <div class="ob-slide">
+          <div class="ob-art art-money">
+            <svg class="ob-donut" viewBox="0 0 120 120" aria-hidden="true">
+              <circle cx="60" cy="60" r="44" class="track" />
+              <circle cx="60" cy="60" r="44" class="seg s1" />
+              <circle cx="60" cy="60" r="44" class="seg s2" />
+              <circle cx="60" cy="60" r="44" class="seg s3" />
+            </svg>
+            <div class="donut-center"><small>Bu oy</small><b>1.2 mln</b></div>
+            <div class="coin-drop d1" data-icon="coin"></div>
+            <div class="coin-drop d2" data-icon="coin"></div>
+            <div class="coin-drop d3" data-icon="coin"></div>
+          </div>
+          <h2>Har so'mni <span class="grad">kuzating</span></h2>
+          <p>Vazifani bajarsangiz, ilova "Qancha sarfladingiz?" deb so'raydi va xarajatni o'zi yozadi.</p>
+        </div>
+        <!-- slide 3 -->
+        <div class="ob-slide">
+          <div class="ob-art art-habit">
+            <div class="flame-big" data-icon="flame"></div>
+            <div class="streak-count"><b id="obStreak">0</b><span>kunlik streak</span></div>
+            <div class="week-dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+          <h2>Odatlar va <span class="grad">streak</span></h2>
+          <p>"Har kuni 20 daqiqa o'qish" kabi odatlarni qo'shing va ketma-ket kunlarni yig'ing.</p>
+        </div>
+      </div>
+    </div>
+    <div class="ob-bottom">
+      <div class="ob-dots" id="obDots"><i class="on"></i><i></i><i></i></div>
+      <button class="btn-primary ob-next" id="obNext"><span>Keyingi</span><span class="ic" data-icon="arrowRight"></span></button>
+    </div>
+  </section>
+
+  <!-- ===== MAIN APP ===== -->
+  <main id="app" class="app hidden">
+    <div class="screens" id="screens">
+      <!-- TODAY -->
+      <section class="screen" data-screen="0" id="scrToday">
+        <header class="top">
+          <div class="greet">
+            <span class="greet-ic" id="greetIcon"></span>
+            <div>
+              <h1 id="greeting">Salom</h1>
+              <p class="sub-line"><b id="clock">--:--</b><span id="todayDate"></span></p>
+            </div>
+          </div>
+          <button class="icon-btn" id="bellBtn" aria-label="Eslatmalar"><span data-icon="bell"></span></button>
+        </header>
+
+        <!-- main number: this month's spending -->
+        <div class="hero-card">
+          <p class="hero-k" id="heroMonth">Bu oy sarflandi</p>
+          <h2 class="hero-num"><span id="monthSpent">0</span><small>so'm</small></h2>
+          <div class="hero-stats">
+            <div><small>Bugun</small><b id="spentToday">0</b></div>
+            <i></i>
+            <div><small>Vazifalar</small><b id="tasksDone">0/0</b></div>
+          </div>
+        </div>
+
+        <!-- calendar: week strip, expands to a month grid -->
+        <div class="card cal" id="cal">
+          <div class="cal-head">
+            <button class="cal-title" id="calToggle" aria-expanded="false"><b id="calLabel"></b><span class="chev" data-icon="chevDown"></span></button>
+            <div class="cal-nav">
+              <button class="icon-btn xs" id="calPrev" aria-label="Oldingi"><span data-icon="chevLeft"></span></button>
+              <button class="icon-btn xs" id="calNext" aria-label="Keyingi"><span data-icon="chevRight"></span></button>
+            </div>
+          </div>
+          <div class="cal-week-names" id="calNames"></div>
+          <div class="cal-grid" id="calGrid"></div>
+        </div>
+
+        <div class="section-head"><h3 id="dayTitle">Bugungi vazifalar</h3><button class="link" id="addForDay">+ Qo'shish</button></div>
+        <ul class="list" id="todayTasks"></ul>
+      </section>
+
+      <!-- ADD -->
+      <section class="screen" data-screen="1" id="scrAdd">
+        <header class="top"><div><p class="eyebrow">Yangi yozuv</p><h1>Qo'shish</h1></div></header>
+        <div class="segment" id="addSegment" role="tablist">
+          <span class="seg-thumb"></span>
+          <button role="tab" data-kind="task" class="on"><span data-icon="today"></span>Vazifa</button>
+          <button role="tab" data-kind="expense"><span data-icon="wallet"></span>Xarajat</button>
+        </div>
+
+        <form id="addForm" class="card form" novalidate>
+          <label class="field" data-for="task">
+            <span>Nomi</span>
+            <input id="fTitle" type="text" maxlength="60" placeholder="Masalan: Oziq-ovqat xarid qilish" autocomplete="off" />
+            <em class="err"></em>
+          </label>
+
+          <label class="field">
+            <span id="fAmountLabel">Taxminiy narx <i>(ixtiyoriy)</i></span>
+            <div class="money-input"><input id="fAmount" type="text" inputmode="numeric" placeholder="0" autocomplete="off" /><b>so'm</b></div>
+            <em class="err"></em>
+          </label>
+
+          <div class="field">
+            <span>Kategoriya</span>
+            <div class="chips" id="fCats"></div>
+          </div>
+
+          <label class="field">
+            <span>Sana</span>
+            <input id="fDate" type="date" />
+            <em class="err"></em>
+          </label>
+
+          <label class="field" data-for="expense">
+            <span>Izoh <i>(ixtiyoriy)</i></span>
+            <input id="fNote" type="text" maxlength="60" placeholder="Masalan: Taksi uyga" autocomplete="off" />
+          </label>
+
+          <label class="switch-row" data-for="task">
+            <span><b>Har kuni takrorlanadi</b><small>Odatlar bo'limida streak bilan ko'rinadi</small></span>
+            <input type="checkbox" id="fRepeat" /><i class="switch"></i>
+          </label>
+
+          <button type="submit" class="btn-primary wide" id="fSubmit">Vazifani saqlash</button>
+        </form>
+      </section>
+
+      <!-- EXPENSES -->
+      <section class="screen" data-screen="2" id="scrExpenses">
+        <header class="top"><div><p class="eyebrow">Hisobot</p><h1>Xarajatlar</h1></div></header>
+        <div class="month-switch">
+          <button class="icon-btn sm" id="mPrev" aria-label="Oldingi oy"><span data-icon="chevLeft"></span></button>
+          <b id="mLabel"></b>
+          <button class="icon-btn sm" id="mNext" aria-label="Keyingi oy"><span data-icon="chevRight"></span></button>
+        </div>
+        <div class="card chart-card">
+          <div class="donut-wrap">
+            <svg viewBox="0 0 120 120" id="donut"></svg>
+            <div class="donut-label"><small>Jami</small><b id="mTotal">0</b><small>so'm</small></div>
+          </div>
+          <ul class="legend" id="legend"></ul>
+        </div>
+        <div id="catGroups"></div>
+      </section>
+
+      <!-- HABITS -->
+      <section class="screen" data-screen="3" id="scrHabits">
+        <header class="top"><div><p class="eyebrow">Har kuni</p><h1>Odatlar</h1></div></header>
+        <form class="quick-add card" id="habitQuick" novalidate>
+          <input id="hTitle" type="text" maxlength="40" placeholder="Yangi odat: masalan, 20 daqiqa o'qish" autocomplete="off" />
+          <button class="icon-btn accent" aria-label="Odat qo'shish"><span data-icon="add"></span></button>
+        </form>
+        <p class="err-line" id="hErr"></p>
+        <ul class="list habits" id="habitList"></ul>
+      </section>
+    </div>
+
+    <!-- floating glass bottom bar: tap OR press-and-drag the bubble -->
+    <nav class="glass-nav" id="nav" aria-label="Bo'limlar">
+      <span class="bubble" id="bubble"></span>
+      <button class="nav-item on" data-tab="0"><span data-icon="today"></span><small>Bugun</small></button>
+      <button class="nav-item" data-tab="1"><span data-icon="add"></span><small>Qo'shish</small></button>
+      <button class="nav-item" data-tab="2"><span data-icon="wallet"></span><small>Xarajat</small></button>
+      <button class="nav-item" data-tab="3"><span data-icon="flame"></span><small>Odatlar</small></button>
+    </nav>
+  </main>
+
+  <!-- ===== "How much did you spend?" sheet ===== -->
+  <div class="sheet-backdrop hidden" id="sheet">
+    <form class="sheet" id="spendForm" novalidate>
+      <span class="grabber"></span>
+      <div class="sheet-icon" id="sheetIcon"></div>
+      <h3>Qancha sarfladingiz?</h3>
+      <p id="sheetTask"></p>
+      <div class="money-input big"><input id="sAmount" type="text" inputmode="numeric" placeholder="0" autocomplete="off" /><b>so'm</b></div>
+      <em class="err" id="sErr"></em>
+      <div class="chips" id="sCats"></div>
+      <div class="sheet-actions">
+        <button type="button" class="btn-ghost" id="sSkip">Xarajat yo'q</button>
+        <button type="submit" class="btn-primary">Saqlash</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="icons.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
