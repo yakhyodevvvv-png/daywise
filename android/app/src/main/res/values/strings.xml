@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">DayWise</string>
+    <string name="widget_today">DayWise · Bugun</string>
+    <string name="widget_today_desc">Bugungi xarajat va vazifalar</string>
+    <string name="widget_month">DayWise · Oylik</string>
+    <string name="widget_month_desc">Oylik xarajat va byudjet limiti</string>
+    <string name="widget_habits">DayWise · Odatlar</string>
+    <string name="widget_habits_desc">Odatlarni bir bosishda belgilash</string>
+</resources>
