@@ -94,7 +94,8 @@ data class AppData(val tasks: List<Task>, val expenses: List<Expense>, val logs:
 data class AddPreset(val task: Boolean, val date: String)
 
 fun toast(ctx: Context, msg: String) = Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
-fun short(n: Long) = if (n >= 1_000_000) "%.1f mln".format(n / 1_000_000.0).replace(".0 ", " ").replace(",0 ", " ") else fmt(n)
+fun pct(part: Long, total: Long): String { if (total <= 0) return "0%"; val p = part * 100.0 / total; return if (p > 0 && p < 1) "<1%" else "${kotlin.math.round(p).toInt()}%" }
+fun short(n: Long) = if (n >= 1_000_000) String.format(java.util.Locale.US, "%.1f mln", n / 1_000_000.0).replace(".0 ", " ").replace(",0 ", " ") else fmt(n)
 private fun monthName(m: YearMonth) = "${MONTHS[m.monthValue - 1].capitalized()} ${m.year}"
 
 /* ======================= shared layout pieces ======================= */
@@ -210,10 +211,12 @@ fun TaskRow(t: Task, spent: Long, vm: AppViewModel, modifier: Modifier = Modifie
         Spacer(Modifier.width(12.dp)); CatIcon(c); Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             T(t.title, 15.sp, FontWeight.Bold, if (t.isDone) Ink3 else Ink, maxLines = 1, decoration = if (t.isDone) TextDecoration.LineThrough else null)
-            val sub = when { late -> "Kechikkan · ${niceDate(t.dueDate)}"; t.isDone -> "Bajarildi · ${c.title}"; else -> listOfNotNull(t.dueTime, c.title).joinToString(" · ") }
+            val est = if (!t.isDone) t.estimatedCost?.let { " · ~${short(it)}" } ?: "" else ""
+            val sub = when { late -> "Kechikkan · ${niceDate(t.dueDate)}"; t.isDone -> "Bajarildi · ${c.title}"; else -> listOfNotNull(t.dueTime, c.title).joinToString(" · ") } + est
             T(sub, 12.5.sp, FontWeight.SemiBold, if (late) Danger else Ink3, maxLines = 1)
         }
-        val amt = if (t.isDone) (if (spent > 0) fmt(spent) else "") else t.estimatedCost?.let { "~${fmt(it)}" } ?: ""
+        // open tasks show the planned price in the sub-line, so the title keeps its room
+        val amt = if (t.isDone && spent > 0) short(spent) else ""
         if (amt.isNotEmpty()) T(amt, 14.sp, FontWeight.ExtraBold, if (t.isDone) Ink else Ink3, Modifier.padding(start = 8.dp))
         DeleteBtn { vm.deleteTask(t) }
     }
@@ -229,7 +232,7 @@ fun ExpenseRow(e: Expense, tasks: List<Task>, vm: AppViewModel, modifier: Modifi
             T(e.note.ifBlank { task?.title ?: c.title }, 15.sp, FontWeight.Bold, maxLines = 1)
             T(niceDate(e.date) + if (task != null) " · vazifadan" else "", 12.5.sp, FontWeight.SemiBold, Ink3, maxLines = 1)
         }
-        T("−${fmt(e.amount)}", 14.sp, FontWeight.ExtraBold, modifier = Modifier.padding(start = 8.dp))
+        T("−${short(e.amount)}", 14.sp, FontWeight.ExtraBold, modifier = Modifier.padding(start = 8.dp))
         DeleteBtn { vm.deleteExpense(e) }
     }
 }
@@ -380,7 +383,7 @@ fun ExpensesScreen(d: AppData, vm: AppViewModel, month: YearMonth, onMonth: (Yea
                             Box(Modifier.size(10.dp).clip(RoundedCornerShape(4.dp)).background(g.cat.color))
                             Spacer(Modifier.width(8.dp))
                             T(g.cat.title, 13.sp, FontWeight.Bold, Ink2, Modifier.weight(1f), maxLines = 1)
-                            T("${g.sum * 100 / total}%", 13.sp, FontWeight.Bold)
+                            T(pct(g.sum, total), 13.sp, FontWeight.Bold)
                         }
                     }
                 }
@@ -424,7 +427,7 @@ fun HomeScreen(d: AppData, month: YearMonth, onMonth: (YearMonth) -> Unit, onDet
                 "Shu oyda sarflandi", fmt(total), "so'm",
                 listOf(
                     (if (left < 0) "Limitdan oshdi" else "Limitdan qoldi") to (if (limit > 0) short(kotlin.math.abs(left)) else "—"),
-                    "Kunlik o'rtacha" to som(if (elapsed > 0) total / elapsed else 0),
+                    "Kunlik o'rtacha" to short(if (elapsed > 0) total / elapsed else 0),
                     "O'tgan oyga" to trend,
                 ),
                 meter = if (limit > 0) total.toFloat() / limit else null,
@@ -459,7 +462,7 @@ fun HomeScreen(d: AppData, month: YearMonth, onMonth: (YearMonth) -> Unit, onDet
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                T(g.cat.title, 14.5.sp, FontWeight.Bold); T("  ${g.sum * 100 / total}%", 12.sp, FontWeight.Bold, Ink3, Modifier.weight(1f))
+                                T(g.cat.title, 14.5.sp, FontWeight.Bold); T("  ${pct(g.sum, total)}", 12.sp, FontWeight.Bold, Ink3, Modifier.weight(1f))
                                 T(fmt(g.sum), 14.sp, FontWeight.ExtraBold)
                             }
                             Meter(g.sum.toFloat() / total, g.cat.color)

@@ -64,7 +64,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun saveProfile(p: Profile) = viewModelScope.launch {
         prefs.edit().putString("p_first", p.first).putString("p_last", p.last).putString("p_goal", p.goal).putLong("p_daily", p.daily).apply()
-        ns.budget = p.monthly
+        setBudget(p.monthly)
         _profile.value = readProfile()
         _settings.value = readSettings()
         changed(budget = true)
@@ -156,13 +156,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         changed()
     }
 
+    /** A new limit re-arms the 80% / 100% warnings for this month. */
+    private fun setBudget(v: Long) {
+        if (v != ns.budget) ns.setBudgetLevel(java.time.YearMonth.now().toString(), 0)
+        ns.budget = v
+    }
+
     /* ---------- notification settings ---------- */
     private fun readSettings() = SettingsState(ns.evening, ns.eveningTime, ns.habits, ns.habitsTime, ns.taskTimes, ns.budget)
 
     fun saveSettings(s: SettingsState) = viewModelScope.launch {
         ns.evening = s.evening; ns.eveningTime = s.eveningTime
         ns.habits = s.habits; ns.habitsTime = s.habitsTime
-        ns.taskTimes = s.taskTimes; ns.budget = s.budget
+        ns.taskTimes = s.taskTimes; setBudget(s.budget)
         _settings.value = readSettings()
         _profile.value = readProfile()
         Notifier.rescheduleAll(ctx)

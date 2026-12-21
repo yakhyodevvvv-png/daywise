@@ -39,7 +39,7 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 @keyframes blob { to { transform: translate(60px, 40px) scale(1.15); } }
 
 /* phone-sized column on desktop */
-.splash, .onboarding, .app { position: fixed; inset: 0; max-width: 480px; margin: 0 auto; z-index: 1; }
+.splash, .onboarding, .setup, .app { position: fixed; inset: 0; max-width: 480px; margin: 0 auto; z-index: 1; }
 
 /* ---------- splash ---------- */
 .splash { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; transition: opacity 0.5s var(--ease), transform 0.5s var(--ease); }
@@ -525,3 +525,8 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
   .sheet .grabber { display: none; }
   @keyframes dialogIn { from { opacity: 0; transform: translateY(24px) scale(0.96); } }
 }
+
+/* one-line header titles (the greeting shrinks to fit a long name) */
+.top-text { min-width: 0; }
+.top-text h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero-stats b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

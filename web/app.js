@@ -24,6 +24,8 @@
     if (k === addDays(t, -1)) return 'Kecha';
     const d = fromKey(k); return `${d.getDate()}-${MONTHS[d.getMonth()]}`;
   };
+  const short = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1).replace('.0', '')} mln` : fmt(n));
+  const pct = (part, total) => { const p = (part / total) * 100; return p > 0 && p < 1 ? '<1%' : `${Math.round(p)}%`; };
   const fillIcons = (root = document) => $$('[data-icon]', root).forEach((el) => { if (!el.firstChild) el.innerHTML = icon(el.dataset.icon); });
 
   const CATS = [
@@ -318,8 +320,10 @@
   function taskRow(t) {
     const c = cat(t.category), late = !t.isDone && t.dueDate < dayKey();
     const spent = db.expenses.filter((e) => e.taskId === t.id).reduce((s, e) => s + e.amount, 0);
-    const amt = t.isDone ? (spent ? fmt(spent) : '') : t.estimatedCost ? `~${fmt(t.estimatedCost)}` : '';
-    const sub = late ? `Kechikkan · ${niceDate(t.dueDate)}` : t.isDone ? `Bajarildi · ${c.name}` : c.name;
+    // open tasks show the planned price in the sub-line so the title keeps its room
+    const amt = t.isDone && spent ? short(spent) : '';
+    const est = !t.isDone && t.estimatedCost ? ` · ~${short(t.estimatedCost)}` : '';
+    const sub = (late ? `Kechikkan · ${niceDate(t.dueDate)}` : t.isDone ? `Bajarildi · ${c.name}` : c.name) + est;
     return `<li class="row ${t.isDone ? 'done' : ''}" data-id="${t.id}">
       <button class="check ${t.isDone ? 'on' : ''}" data-act="toggle" aria-label="Bajarildi"><span>${icon('check')}</span></button>
       <span class="cat-ic" style="--c:${c.color}">${icon(c.icon)}</span>
@@ -334,7 +338,7 @@
     return `<li class="row no-check" data-id="${e.id}">
       <span class="cat-ic" style="--c:${c.color}">${icon(c.icon)}</span>
       <div class="row-main"><b>${esc(label)}</b><small>${niceDate(e.date)}${task ? ' · vazifadan' : ''}</small></div>
-      <span class="row-amt">−${fmt(e.amount)}</span>
+      <span class="row-amt">−${short(e.amount)}</span>
       <button class="del" data-act="del-exp" aria-label="O'chirish">${icon('trash')}</button>
     </li>`;
   }
@@ -366,10 +370,20 @@
     if (part !== lastPart) {
       lastPart = part;
       $('#greeting').textContent = db.profile ? `${part.text}, ${db.profile.first}` : part.text;
+      fitTitle($('#greeting'));
       const gi = $('#greetIcon'); gi.innerHTML = icon(part.icon); gi.style.setProperty('--tg', part.g);
     }
     if (dayKey() !== lastDay) { if (selDay === lastDay) selDay = dayKey(); lastDay = dayKey(); renderAll(); }
   }
+  /** Shrinks a one-line title until it fits (min 17px), like Android's auto-size text. */
+  function fitTitle(el) {
+    el.style.fontSize = '';
+    requestAnimationFrame(() => {
+      let size = parseFloat(getComputedStyle(el).fontSize);
+      while (el.scrollWidth > el.clientWidth + 1 && size > 17) { size -= 1; el.style.fontSize = size + 'px'; }
+    });
+  }
+  window.addEventListener('resize', () => fitTitle($('#greeting')));
   tickClock(); setInterval(tickClock, 1000);
 
   const WEEK_MON = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
@@ -438,7 +452,6 @@
       .map((g) => ({ ...g, sum: g.items.reduce((s, e) => s + e.amount, 0) })).filter((g) => g.sum > 0).sort((a, b) => b.sum - a.sum);
     return { total, groups };
   };
-  const short = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1).replace('.0', '')} mln` : fmt(n));
 
   // ================= 2 · HOME (monthly overview) =================
   let selBar = null;
@@ -452,7 +465,7 @@
     const exps = db.expenses.filter((e) => e.date.startsWith(P));
     const { total, groups } = monthGroups(exps);
     animateNumber($('#homeTotal'), total);
-    $('#homeAvg').textContent = som(elapsed ? total / elapsed : 0);
+    $('#homeAvg').textContent = short(elapsed ? total / elapsed : 0);
     const monthly = db.profile ? db.profile.monthly : 0, leftM = monthly - total;
     $('#homeLeft').textContent = !monthly ? '—' : short(Math.abs(leftM));
     $('#homeLeft').classList.toggle('over', leftM < 0);
@@ -486,7 +499,7 @@
     $('#dayBars').innerHTML = sums.map((v, i) => `<button class="${`${P}-${pad(i + 1)}` === t ? 'today' : ''} ${selBar === i ? 'sel' : ''}" data-i="${i}" aria-label="${i + 1}-kun"><i style="height:0"></i></button>`).join('');
     later(() => $$('#dayBars i').forEach((b, i) => (b.style.height = `${Math.max(3, (sums[i] / max) * 100)}%`)));
     $('#barsAxis').innerHTML = [1, 8, 15, 22, daysInMonth].map((d) => `<span>${d}</span>`).join('');
-    const info = (i) => `${i + 1}-${MONTHS[monthCursor.getMonth()].slice(0, 3)}: ${som(sums[i])}`;
+    const info = (i) => `${i + 1}-${MONTHS[monthCursor.getMonth()].slice(0, 3)}: ${short(sums[i])}`;
     const top = sums.indexOf(Math.max(...sums));
     $('#barInfo').textContent = selBar !== null && selBar < daysInMonth ? info(selBar) : total ? `Eng ko'p: ${info(top)}` : '';
     $('#dayBars').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const i = Number(b.dataset.i); selBar = selBar === i ? null : i; $$('#dayBars button').forEach((x, j) => x.classList.toggle('sel', j === selBar)); $('#barInfo').textContent = selBar === null ? `Eng ko'p: ${info(top)}` : info(i); };
@@ -495,7 +508,7 @@
     $('#homeCats').innerHTML = groups.length ? groups.map((g) => `
       <div class="cat-line" style="--c:${g.c.color}">
         <span class="cat-ic" style="--c:${g.c.color}">${icon(g.c.icon)}</span>
-        <b>${g.c.name}<span class="pct">${Math.round((g.sum / total) * 100)}%</span></b>
+        <b>${g.c.name}<span class="pct">${pct(g.sum, total)}</span></b>
         <em>${fmt(g.sum)}</em>
         <div class="meter"><i data-w="${(g.sum / total) * 100}"></i></div>
       </div>`).join('') : `<p class="empty" style="margin:10px 0">Bu oyda xarajat yo'q</p>`;
@@ -517,7 +530,7 @@
     $('#donut').innerHTML = svg;
     later(() => $$('#donut circle[data-len]').forEach((c) => c.setAttribute('stroke-dasharray', `${c.dataset.len} ${C}`)));
     $('#legend').innerHTML = groups.length
-      ? groups.slice(0, 5).map((g) => `<li style="--c:${g.c.color}"><i></i><span>${g.c.name}</span>${Math.round((g.sum / total) * 100)}%</li>`).join('')
+      ? groups.slice(0, 5).map((g) => `<li style="--c:${g.c.color}"><i></i><span>${g.c.name}</span>${pct(g.sum, total)}</li>`).join('')
       : `<li style="grid-template-columns:1fr"><span>Bu oyda xarajat yo'q</span></li>`;
     $('#catGroups').innerHTML = groups.map((g) => `
       <div class="block">
